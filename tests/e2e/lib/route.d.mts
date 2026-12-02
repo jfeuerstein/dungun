@@ -5,6 +5,7 @@ export type Step =
   | { do: 'move'; x: number; y: number }
   | { do: 'up' }
   | { do: 'flick'; x?: number; y?: number; dx: number; dy: number }
+  | { do: 'tap'; sel: string }
   | { do: 'wait'; ticks: number }
   | { do: 'shot'; name: string }
   | { do: 'expect'; label: string; test: (state: HdTestState, history: HdTestState[]) => boolean };

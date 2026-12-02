@@ -138,6 +138,11 @@ async function playRoute(browser, url, route) {
           await advance(1);
           break;
         }
+        case 'tap':
+          // A UI control, by selector (buttons are DOM, not canvas).
+          await page.tap(step.sel, { timeout: 10_000 });
+          await flushInput();
+          break;
         case 'wait':
           for (const n of waitSlices(step.ticks)) await advance(n);
           break;

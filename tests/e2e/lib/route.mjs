@@ -48,6 +48,8 @@ function stepErrors(step, i) {
       }
       return errs;
     }
+    case 'tap':
+      return typeof step.sel === 'string' && step.sel.length > 0 ? [] : [`${where} (tap): 'sel' must be a CSS selector`];
     case 'wait':
       return Number.isInteger(step.ticks) && step.ticks > 0
         ? []

@@ -12,6 +12,7 @@ describe('route validation', () => {
       { do: 'up' },
       { do: 'flick', dx: 1, dy: 0 },
       { do: 'flick', x: 195, y: 700, dx: 0, dy: -1 },
+      { do: 'tap', sel: '[data-hd=buildChip]' },
       { do: 'wait', ticks: 30 },
       { do: 'shot', name: 'after-wait' },
       { do: 'expect', label: 'moved', test: (s) => s.x > 0 },
