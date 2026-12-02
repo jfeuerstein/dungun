@@ -138,6 +138,16 @@ async function playRoute(browser, url, route) {
           await advance(1);
           break;
         }
+        case 'waitFor': {
+          // Advance in slices until the condition holds, or fail after `max` ticks.
+          let ok = false;
+          for (let t = 0; t < step.max && !ok; t += 6) {
+            const st = await advance(6);
+            ok = step.test(st) === true;
+          }
+          if (!ok) problems.push(`waitFor timed out after ${step.max} ticks at steps[${i}]: ${step.label}`);
+          break;
+        }
         case 'tap':
           // A UI control, by selector (buttons are DOM, not canvas).
           await page.tap(step.sel, { timeout: 10_000 });

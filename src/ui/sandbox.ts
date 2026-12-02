@@ -8,6 +8,7 @@ import { FRAME_ORDER, FRAMES } from '../content/frames';
 import { QUIRKS, QUIRK_ORDER, type QuirkKind } from '../content/quirks';
 import { QUALITIES, TROPHIES, TROPHY_ORDER, type Quality, type Slot } from '../content/trophies';
 import { item, type Loadout } from '../sim/combat/loadout';
+import { decodeBuild, encodeBuild } from '../sim/meta';
 import { el, UI } from './dom';
 
 type SocketKey = 'w0' | 'w1' | 'armor' | 'boots';
@@ -106,6 +107,25 @@ export class Sandbox {
       };
       builds.appendChild(t);
     }
+    // A build code (from someone's camp): paste it to try that build here.
+    const code = el('button', 'hd-tile wide');
+    code.dataset.hd = 'pasteCode';
+    code.append(el('div', 'hd-tile-name', 'Paste a code'), el('div', 'hd-tile-sub', encodeBuild(this.loadout())));
+    code.onclick = () => {
+      const c = window.prompt('Paste a build code (HD1....)');
+      const l = c ? decodeBuild(c) : null;
+      const note = this.body.querySelector('.hd-pitch');
+      if (!l) {
+        if (note && c) note.textContent = 'That is not a build code.';
+        return;
+      }
+      this.frame = l.frame;
+      this.picks = { w0: l.weapon[0]?.trophy ?? null, w1: l.weapon[1]?.trophy ?? null, armor: l.armor?.trophy ?? null, boots: l.boots?.trophy ?? null };
+      this.quality = l.weapon[0]?.quality ?? 1;
+      this.quirks = [...(l.weapon[0]?.quirks ?? [])];
+      this.render();
+    };
+    builds.appendChild(code);
     b.append(builds, el('div', 'hd-pitch', ''));
     // Frame.
     b.appendChild(el('div', 'hd-sec', 'Frame'));

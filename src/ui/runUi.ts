@@ -66,7 +66,7 @@ export class DropCard {
     return this.el.classList.contains('on');
   }
 
-  open(d: Drop, loadout: Loadout, satchelCount: number, isNew: boolean, choose: DropChoice): void {
+  open(d: Drop, loadout: Loadout, satchelCount: number, isNew: boolean, locked: ReadonlySet<SocketKey>, choose: DropChoice): void {
     const it = d.item;
     const def = TROPHIES[it.trophy];
     const s = this.sheet;
@@ -74,19 +74,23 @@ export class DropCard {
     const head = el('div', 'hd-sheet-head');
     const title = el('div', 'hd-sheet-title');
     title.style.color = TIER_COLOR[d.tier];
-    title.textContent = `${itemName(it)} trophy`;
+    title.textContent = d.tier === 'violet' && it.mutation ? `Mutated ${itemName(it)} trophy` : `${itemName(it)} trophy`;
     head.appendChild(title);
     if (isNew) head.appendChild(el('div', 'hd-new', 'NEW'));
     const body = el('div', 'hd-sheet-body');
-    body.appendChild(el('div', 'hd-pitch', def ? `${def.trick}.` : ''));
+    body.appendChild(el('div', 'hd-pitch', def ? `${def.trick}.${it.mutation && TROPHIES[it.mutation] ? ` And: ${TROPHIES[it.mutation].trick.toLowerCase()}.` : ''}` : ''));
     for (const q of it.quirks) body.appendChild(el('div', 'hd-pitch', `${QUIRKS[q].name}: ${QUIRKS[q].text}`));
     body.appendChild(el('div', 'hd-sec', 'Socket it'));
     const grid = el('div', 'hd-row wrap');
     for (const sk of SOCKETS) {
       const b = el('button', 'hd-tile socket');
       b.dataset.hd = `socket-${sk.key}`;
-      b.append(el('div', 'hd-tile-name', sk.label), el('div', 'hd-tile-sub hd-effect', def ? def[sk.slot].text : ''), chip(socketItem(loadout, sk.key), 'Empty socket'));
+      const shut = locked.has(sk.key);
+      b.append(el('div', 'hd-tile-name', sk.label), el('div', 'hd-tile-sub hd-effect', def ? def[sk.slot].text : ''), shut ? el('div', 'hd-tile-sub', sk.key === 'armor' ? 'Locked: opens at floor 3' : 'Locked: opens after the Queen') : chip(socketItem(loadout, sk.key), 'Empty socket'));
+      if (it.mutation && TROPHIES[it.mutation]) b.insertBefore(el('div', 'hd-tile-sub hd-effect', `+ ${TROPHIES[it.mutation][sk.slot].text}`), b.children[2] ?? null);
+      if (shut) b.style.opacity = '0.45';
       b.onclick = () => {
+        if (shut) return;
         choose.socket(sk.key);
         this.close();
       };
@@ -291,7 +295,7 @@ export class Summary {
     const again = el('button', 'hd-btn gold', 'DELVE AGAIN');
     again.dataset.hd = 'again';
     again.onclick = onAgain;
-    const title = el('button', 'hd-btn small', 'TITLE');
+    const title = el('button', 'hd-btn small', 'CAMP');
     title.onclick = onTitle;
     this.el.append(this.body, again, title);
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());

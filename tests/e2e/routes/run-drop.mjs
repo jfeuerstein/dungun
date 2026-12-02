@@ -5,8 +5,8 @@ export default {
   name: 'run-drop',
   params: 'run&bot&botcards&seed=17',
   steps: [
-    { do: 'wait', ticks: 780 },
-    { do: 'expect', label: 'the drop card is open', test: (s) => s.run?.card === true && s.run.pending === true },
+    { do: 'waitFor', label: 'the drop card opens', test: (s) => s.run?.card === true, max: 3600 },
+    { do: 'expect', label: 'the world holds while it is open', test: (s) => s.run?.pending === true },
     { do: 'shot', name: 'card' },
     { do: 'tap', sel: '[data-hd=socket-w0]' },
     { do: 'wait', ticks: 3 },

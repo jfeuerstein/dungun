@@ -29,6 +29,8 @@ export class RunBot {
   private side = 1;
   /** Drops it decided to leave: it does not go back for them. */
   private readonly left = new Set<number>();
+  /** Ticks since its attacks last landed (no line of sight: move). */
+  private sinceHit = 0;
   constructor(private readonly opts: RunBotOptions = {}) {}
 
   /** Resolve any choice the run is waiting on. Returns true if it did. */
@@ -154,6 +156,16 @@ export class RunBot {
     // Fight: hold the frame's range from the nearest enemy.
     const target = c.nearestEnemy(p.x, p.z, 40);
     if (!target) return out;
+    this.sinceHit = sim.events.some((e) => e.type === 'hit') ? 0 : this.sinceHit + 1;
+    if (this.sinceHit > 180 && this.sinceHit % 240 < 70) {
+      // Nothing is landing (a prop in the way): sidestep to find a line.
+      const dx = target.x - p.x;
+      const dz = target.z - p.z;
+      const d = Math.sqrt(dx * dx + dz * dz) || 1;
+      out.moveX = (-dz / d) * this.strafe;
+      out.moveZ = (dx / d) * this.strafe;
+      return out;
+    }
     const want = RANGE[c.frame.id] ?? 3;
     const dx = target.x - p.x;
     const dz = target.z - p.z;

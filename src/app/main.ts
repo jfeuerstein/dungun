@@ -11,12 +11,15 @@
  */
 import { createAudio } from '../audio/engine';
 import { BUILDS } from '../content/builds';
+import { RELICS } from '../content/relics';
 import { FRAME_ORDER, FRAMES } from '../content/frames';
 import { HOLLOWS_ROSTER } from '../content/monsters';
-import { FEEL_LAB, ROOMS } from '../content/rooms';
+import { CAMPFIRE_ROOM, FEEL_LAB, ROOMS } from '../content/rooms';
 import { Gestures } from '../input/gestures';
 import { DT, feel } from '../sim/constants';
-import { BOSS_FLOOR } from '../sim/run';
+import type { Loadout } from '../sim/combat/loadout';
+import { beginRun, endRun, unlocks, type SaveData } from '../sim/meta';
+import { BOSS_FLOOR, type SocketKey } from '../sim/run';
 import type { SimEvent } from '../sim/types';
 import { loadModels, modelSource, setForceStandins } from '../render/models';
 import { ROOM_MODELS } from '../render/roomView';
@@ -25,6 +28,7 @@ import { el, injectStyles } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import { RotateCard, rotateShown } from '../ui/rotate';
 import { Banner, BossBar, CampfireSheet, ChoiceCard, DropCard, Summary } from '../ui/runUi';
+import { Camp } from '../ui/camp';
 import { Sandbox } from '../ui/sandbox';
 import { botInput } from './bot';
 import { createDebugPanel, type DebugPanel } from './debugPanel';
@@ -32,6 +36,7 @@ import { createHaptics } from './haptics';
 import { parseParams } from './params';
 import { appVersion, createPwa } from './pwa';
 import { RunBot } from './runBot';
+import { createSaveStore } from './save';
 import { installHook, type HdPerfStats, type HdTestState } from './testHook';
 import { createWorld, type World } from './world';
 
@@ -54,7 +59,7 @@ const MODELS = [
   'sporequeen',
 ];
 
-type Mode = 'run' | 'lab';
+type Mode = 'run' | 'lab' | 'camp';
 
 const STORE_FRAME = 'hd.frame';
 const readStore = (k: string): string | null => {
@@ -86,19 +91,25 @@ async function boot(): Promise<void> {
   audio.music('hollows_explore');
   const haptics = createHaptics(() => !params.nohaptics && !params.e2e);
   setForceStandins(params.standins);
+  const store = createSaveStore({ memoryOnly: params.e2e });
+  let save: SaveData = await store.load();
   await loadModels(MODELS);
 
   const labRoom = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
   const stored = readStore(STORE_FRAME);
-  let frameId = params.frame && FRAMES[params.frame] ? params.frame : stored && FRAMES[stored] ? stored : 'longbow';
+  let frameId = params.frame && FRAMES[params.frame] ? params.frame : stored && FRAMES[stored] ? stored : save.camp.frame;
+  save.camp.frame = frameId;
   const startBuild = params.build ? BUILDS.find((b) => b.id === params.build) : undefined;
   if (startBuild) frameId = startBuild.loadout.frame;
   // The perf run plays the busiest build there is.
   const perfBuild = BUILDS.find((b) => b.id === 'pinball');
   const rosterParam = params.roster ? params.roster.split(',').filter((k) => HOLLOWS_ROSTER.includes(k as (typeof HOLLOWS_ROSTER)[number])) : [];
   const roster = rosterParam.length ? rosterParam : [...HOLLOWS_ROSTER];
-  let mode: Mode = params.run ? 'run' : 'lab';
+  let mode: Mode = params.run ? 'run' : params.play || params.e2e ? 'lab' : 'camp';
   let runSeed = params.seed;
+  /** The loadout a run starts with (taken from the camp). */
+  let runLoadout: Loadout | undefined;
+  const lockedSockets = (): SocketKey[] => (['w0', 'w1', 'armor', 'boots'] as const).filter((k) => !unlocks(save).sockets.includes(k));
 
   // UI pieces that react to sim events.
   const banner = new Banner();
@@ -124,6 +135,8 @@ async function boot(): Promise<void> {
       else banner.show('FUNGAL HOLLOWS', `${e.stratum > 1 ? `Depth ${e.stratum} · ` : ''}Floor ${e.floor}`);
     } else if (e.type === 'roomClear' && world.sim.run?.room.kind === 'fight') {
       banner.show('THE WAY IS OPEN', '', 1.3);
+    } else if (e.type === 'relic') {
+      banner.show(RELICS[e.relic]?.name.toUpperCase() ?? 'A RELIC', RELICS[e.relic]?.text ?? '', 3.2);
     } else if (e.type === 'roomEnter' && e.kind === 'campfire') {
       banner.show('A CAMPFIRE', 'Rest, fuse, re-socket', 1.8);
     }
@@ -132,13 +145,14 @@ async function boot(): Promise<void> {
   const makeWorld = (): World =>
     createWorld(view, audio, haptics, uiRoot, {
       seed: mode === 'run' ? runSeed : params.seed,
-      room: labRoom,
+      room: mode === 'camp' ? CAMPFIRE_ROOM : labRoom,
       frame: frameId,
-      loadout: mode === 'lab' ? (params.perf ? perfBuild?.loadout : startBuild?.loadout) : undefined,
+      loadout: mode === 'lab' ? (params.perf ? perfBuild?.loadout : startBuild?.loadout) : mode === 'run' ? runLoadout : undefined,
       waves: mode === 'lab',
       roster,
       perf: mode === 'lab' && params.perf,
       run: mode === 'run',
+      runOptions: mode === 'run' ? { locked: lockedSockets(), relics: save.relics } : undefined,
       onEvent,
     });
   let world: World = makeWorld();
@@ -197,7 +211,10 @@ async function boot(): Promise<void> {
   choice.shown = false;
   const summary = new Summary(
     () => startRun(),
-    () => showScreen('title'),
+    () => {
+      restart('camp');
+      showScreen('title');
+    },
   );
   uiRoot.append(fade, banner.el, hintLine, bossBar.el, rest, dropCard.el, campfire.el, choice.el, summary.el);
   rest.addEventListener('click', () => {
@@ -225,35 +242,34 @@ async function boot(): Promise<void> {
   let paused = false;
   let summaryShown = false;
 
-  // --- Title screen: pick a weapon, delve. ---
-  const title = el('div', 'hd-screen');
-  title.append(el('div', 'hd-title', 'HOLLOWDELVE'), el('div', 'hd-sub', 'Kill it, take its trick, become something nobody else has built.'));
-  const pick = el('div', 'hd-row');
-  pick.style.justifyContent = 'center';
-  const frameTiles = new Map<string, HTMLButtonElement>();
-  for (const id of FRAME_ORDER) {
-    const t = el('button', 'hd-tile');
-    t.dataset.hd = `title-${id}`;
-    t.append(el('div', 'hd-tile-name', FRAMES[id].name), el('div', 'hd-tile-sub', id === 'longbow' ? 'stand to shoot' : id === 'daggers' ? 'move to strike' : 'stand to slam'));
-    t.addEventListener('click', () => {
-      frameId = id;
-      writeStore(STORE_FRAME, id);
-      for (const [k, b] of frameTiles) b.classList.toggle('on', k === frameId);
-    });
-    frameTiles.set(id, t);
-    pick.appendChild(t);
-  }
-  for (const [k, b] of frameTiles) b.classList.toggle('on', k === frameId);
-  const start = el('button', 'hd-btn gold', 'DELVE');
-  start.dataset.hd = 'delveStart';
-  const lab = el('button', 'hd-btn small', 'FEEL LAB');
-  lab.dataset.hd = 'labStart';
-  title.append(pick, start, lab, el('div', 'hd-hint', 'Drag to move · flick to dodge'), el('div', 'hd-hint', `v${appVersion()}`));
-  uiRoot.appendChild(title);
+  // --- Camp (the title screen): loadout, forge, codex, DELVE, the feel lab. ---
+  const camp = new Camp(() => save, {
+    delve: () => startRun(),
+    lab: () => {
+      restart('lab');
+      audio.unlock();
+      showScreen('play');
+    },
+    changed: () => {
+      frameId = save.camp.frame;
+      writeStore(STORE_FRAME, frameId);
+      store.save(save);
+    },
+    exportSave: () => store.exportCode(save),
+    importSave: (code) => {
+      const next = store.importCode(code);
+      if (!next) return false;
+      save = next;
+      store.save(save);
+      return true;
+    },
+  });
+  camp.el.appendChild(el('div', 'hd-hint', `v${appVersion()} · drag to move · flick to dodge`));
+  uiRoot.appendChild(camp.el);
 
   const showScreen = (s: typeof screen): void => {
     screen = s;
-    title.style.display = s === 'title' ? '' : 'none';
+    camp.shown = s === 'title';
     hud.visible = s === 'play';
     if (s === 'title') {
       summary.shown = false;
@@ -273,16 +289,17 @@ async function boot(): Promise<void> {
   };
   const startRun = (): void => {
     runSeed = (Math.imul(runSeed, 1103515245) + 12345) >>> 0;
+    frameId = save.camp.frame;
+    runLoadout = beginRun(save);
+    store.save(save);
     restart('run');
     audio.unlock();
     showScreen('play');
   };
-  start.addEventListener('click', () => startRun());
-  lab.addEventListener('click', () => {
-    restart('lab');
-    audio.unlock();
-    showScreen('play');
-  });
+  if (params.run) {
+    runLoadout = beginRun(save);
+    restart('run');
+  }
   showScreen(screen);
 
   // --- Update ticket ---
@@ -336,7 +353,7 @@ async function boot(): Promise<void> {
   window.addEventListener('pointercancel', lift);
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-    if (screen === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
+    if (screen === 'title' && e.code === 'Enter') {
       startRun();
       return;
     }
@@ -369,7 +386,10 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     const hidden = document.visibilityState !== 'visible';
     audio.setHidden(hidden);
-    if (hidden) gestures.cancel();
+    if (hidden) {
+      gestures.cancel();
+      void store.flush();
+    }
   });
 
   // --- Run overlays, per frame ---
@@ -390,6 +410,8 @@ async function boot(): Promise<void> {
     }
     hud.frameChip.style.display = mode === 'lab' ? '' : 'none';
     hud.buildChip.style.display = mode === 'lab' ? '' : 'none';
+    const relic = s.combat.loadout.relic;
+    hud.setRelic(relic && mode === 'run' ? (RELICS[relic]?.name.split(' ').pop() ?? '').toUpperCase() : null);
     if (!run || screen !== 'play') {
       bossBar.set(null);
       rest.classList.remove('on');
@@ -399,7 +421,7 @@ async function boot(): Promise<void> {
     if (run.pending && !dropCard.isOpen) {
       gestures.cancel();
       const d = run.pending;
-      dropCard.open(d, s.combat.loadout, run.satchelCount, run.firstSight(d.item.trophy), {
+      dropCard.open(d, s.combat.loadout, run.satchelCount, run.firstSight(d.item.trophy), run.locked, {
         socket: (k) => run.socketPending(s, k),
         stash: () => run.stashPending(),
         leave: () => run.leavePending(),
@@ -408,7 +430,10 @@ async function boot(): Promise<void> {
     choice.shown = run.choiceReady;
     if (run.phase === 'over' && run.result && !summaryShown) {
       summaryShown = true;
-      summary.show(run.result, s.combat.frame.id);
+      const r = run.result;
+      endRun(save, { result: r.result, stratum: r.stratum, floor: r.floor, banked: r.banked, socketed: r.socketed, relicsFound: r.relicsFound, discoveries: r.discoveries });
+      store.save(save);
+      summary.show(r, s.combat.frame.id);
     }
     const boss = s.combat.enemies.find((e) => e.alive && e.kind === 'sporequeen');
     bossBar.set(boss && boss.spawnT <= 0 ? boss.hp / boss.maxHp : null);

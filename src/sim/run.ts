@@ -310,7 +310,8 @@ export class Run {
       this.scale(e);
       e.spawnT = EMERGE + i * 0.12;
       // Deeper down, some carry a second trick (another monster's).
-      if (rng.chance(mutationRate(this.stratum))) {
+      const rate = mutationRate(this.stratum);
+      if (rate > 0 && rng.chance(rate)) {
         const others = TROPHY_ORDER.filter((t) => t !== MONSTERS[kind]?.trophy);
         e.mutation = others[rng.int(others.length)];
       }

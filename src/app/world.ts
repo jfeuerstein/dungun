@@ -19,6 +19,7 @@ import { createTrophyFxView, type TrophyFxView } from '../render/trophyFxView';
 import { createDropView, type DropView } from '../render/dropView';
 import { MONSTERS } from '../content/monsters';
 import type { Loadout } from '../sim/combat/loadout';
+import type { RunOptions } from '../sim/run';
 import type { View } from '../render/view';
 
 export interface World {
@@ -42,6 +43,7 @@ export interface WorldOptions {
   perf?: boolean;
   /** A real run (floors, drops, the boss) instead of the feel lab. */
   run?: boolean;
+  runOptions?: RunOptions;
   /** Told about every sim event after the world's own feedback (UI screens). */
   onEvent?: (e: SimEvent) => void;
 }
@@ -50,7 +52,7 @@ export interface WorldOptions {
 const ATTACK_SOUND: Record<string, string> = { longbow: 'bow_release', daggers: 'dagger_swish', warhammer: 'hammer_slam' };
 
 export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, uiRoot: HTMLElement, opts: WorldOptions): World {
-  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves && !opts.run, roster: opts.roster, perf: opts.perf, run: opts.run });
+  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves && !opts.run, roster: opts.roster, perf: opts.perf, run: opts.run, runOptions: opts.runOptions });
   let roomView: RoomView = buildRoomView(sim.room);
   view.scene.add(roomView.group);
   const drops: DropView = createDropView(view.scene, view.fx);

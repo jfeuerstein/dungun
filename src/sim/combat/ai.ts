@@ -12,6 +12,7 @@ import type { Combat, CombatHost } from './combat';
 import { PROJ_LOOK, type Enemy } from './types';
 
 const _pos = { x: 0, z: 0 };
+const _alt = { x: 0, z: 0 };
 
 /** Reflect a straight path off the room walls: up to `bounces` segments totalling `length`. */
 function bouncePath(room: Room, x: number, z: number, dx: number, dz: number, length: number, r: number, bounces: number, out: number[]): void {
@@ -224,7 +225,34 @@ export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): 
     e.x = Math.max(-hw, Math.min(hw, nx));
     e.z = Math.max(-hd, Math.min(hd, nz));
   } else {
-    const hit = collideCircle(room, nx, nz, e.radius, _pos);
+    let hit = collideCircle(room, nx, nz, e.radius, _pos);
+    // Blocked by a prop or a corner: try sliding round it (60° either way), keep whichever gets further.
+    const want2 = e.vx * e.vx + e.vz * e.vz;
+    if (hit && e.state !== 'attack' && want2 > 0.25) {
+      const moved = (_pos.x - e.x) * (_pos.x - e.x) + (_pos.z - e.z) * (_pos.z - e.z);
+      const full = want2 * DT * DT;
+      if (moved < full * 0.25) {
+        let bestX = _pos.x;
+        let bestZ = _pos.z;
+        let best = moved;
+        for (const sgn of [1, -1]) {
+          const c60 = 0.5;
+          const s60 = 0.8660254037844386 * sgn;
+          const rx = e.vx * c60 - e.vz * s60;
+          const rz = e.vx * s60 + e.vz * c60;
+          collideCircle(room, e.x + rx * DT, e.z + rz * DT, e.radius, _alt);
+          const d = (_alt.x - e.x) * (_alt.x - e.x) + (_alt.z - e.z) * (_alt.z - e.z);
+          if (d > best) {
+            best = d;
+            bestX = _alt.x;
+            bestZ = _alt.z;
+          }
+        }
+        _pos.x = bestX;
+        _pos.z = bestZ;
+        hit = true;
+      }
+    }
     if (hit && e.state === 'attack' && def.archetype === 'charger' && e.bounces > 0) {
       // Shellback: off the wall it goes, along the path it showed.
       e.bounces--;

@@ -10,6 +10,8 @@ export class Hud {
   readonly frameChip: HTMLButtonElement;
   /** Opens the loadout sandbox (feel lab). */
   readonly buildChip: HTMLButtonElement;
+  /** The equipped relic (runs). */
+  readonly relicChip: HTMLElement;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
   private lastHp = -1;
@@ -24,12 +26,19 @@ export class Hud {
     this.buildChip = el('button', 'hd-chip', 'BUILD');
     this.buildChip.style.marginLeft = '0';
     this.buildChip.dataset.hd = 'buildChip';
-    bar.append(this.hearts, this.frameChip, this.buildChip, this.dodge);
+    this.relicChip = el('div', 'hd-chip hd-relic');
+    this.relicChip.style.display = 'none';
+    bar.append(this.hearts, this.relicChip, this.frameChip, this.buildChip, this.dodge);
     this.el.appendChild(bar);
     this.stick = el('div', 'hd-stick');
     this.knob = el('div', 'hd-knob');
     this.stick.appendChild(this.knob);
     root.append(this.el, this.stick);
+  }
+
+  setRelic(name: string | null): void {
+    this.relicChip.style.display = name ? '' : 'none';
+    if (name && this.relicChip.textContent !== name) this.relicChip.textContent = name;
   }
 
   setFrameName(name: string): void {

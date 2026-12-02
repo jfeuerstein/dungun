@@ -48,6 +48,13 @@ function stepErrors(step, i) {
       }
       return errs;
     }
+    case 'waitFor': {
+      const errs = [];
+      if (typeof step.label !== 'string' || step.label.trim() === '') errs.push(`${where} (waitFor): 'label' must be a non-empty string`);
+      if (typeof step.test !== 'function') errs.push(`${where} (waitFor): 'test' must be a function`);
+      if (!Number.isInteger(step.max) || step.max <= 0) errs.push(`${where} (waitFor): 'max' must be a positive integer (ticks)`);
+      return errs;
+    }
     case 'tap':
       return typeof step.sel === 'string' && step.sel.length > 0 ? [] : [`${where} (tap): 'sel' must be a CSS selector`];
     case 'wait':

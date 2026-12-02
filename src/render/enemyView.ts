@@ -40,6 +40,17 @@ interface Spring {
   stamp: number;
 }
 
+/** Pull every non-glow palette colour of a material toward `hex` by `k`. */
+function tintPalette(m: THREE.ShaderMaterial, hex: number, k: number): void {
+  const pal = m.uniforms.uPalette?.value as THREE.Color[] | undefined;
+  const glows = m.uniforms.uGlows?.value as number[] | undefined;
+  if (!pal) return;
+  const t = new THREE.Color(hex);
+  pal.forEach((c, i) => {
+    if (!glows || glows[i] < 0.5) c.lerp(t, k);
+  });
+}
+
 const lerpAngle = (a: number, b: number, t: number): number => {
   let d = b - a;
   while (d > Math.PI) d -= 2 * Math.PI;
@@ -92,8 +103,10 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
   const q = new THREE.Quaternion();
   const inv = new THREE.Matrix4();
 
-  const batchFor = (kind: string): Batch => {
-    let b = batches.get(kind);
+  /** Mutated monsters draw from their own batch, tinted toward violet (the mutation colour). */
+  const batchFor = (kind: string, mutated: boolean): Batch => {
+    const key = mutated ? `${kind}+m` : kind;
+    let b = batches.get(key);
     if (b) return b;
     const def = MONSTERS[kind];
     const rig = new THREE.Group();
@@ -112,6 +125,7 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
       let mat = matCache.get(mesh.material);
       if (!mat) {
         mat = instancedInk(mesh.material);
+        if (mutated) tintPalette(mat as THREE.ShaderMaterial, 0xb48ae8, 0.38);
         matCache.set(mesh.material, mat);
       }
       const inst = new THREE.InstancedMesh(mesh.geometry, mat, CAPACITY);
@@ -126,7 +140,7 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
       meshes.push({ src: mesh, inst, flash });
     });
     b = { kind, rig, model, parts, rest, meshes, count: 0 };
-    batches.set(kind, b);
+    batches.set(key, b);
     return b;
   };
 
@@ -232,7 +246,7 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
       for (const e of combat.enemies) {
         // Phased-out Wisps draw as ghosts (trophyFxView), not as bodies.
         if (e.phased) continue;
-        const b = batchFor(e.kind);
+        const b = batchFor(e.kind, e.mutation !== null);
         if (b.count >= CAPACITY) continue;
         let spring = springs.get(e.id);
         if (!spring) {
