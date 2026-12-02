@@ -1,0 +1,94 @@
+{
+  "character": "boomtoad",
+  "parts_json": "tools/blender/characters/boomtoad/parts.json",
+  "tripo": {
+    "task_id": null,
+    "prompt": null,
+    "request": null,
+    "source_glb": null,
+    "notes": "",
+    "suggested_prompt": "a fat squat toad: big throat sac under the chin, bulging eyes on top, and five raised yellow spots on its back, each with a short dark wick like a bomb fuse. stylised low-poly game character, chunky readable silhouette, flat matte colours with no texture detail, standing in a neutral pose, facing the camera, plain background"
+  },
+  "orient": {"yaw_deg": 0, "auto_yaw": false, "auto_yaw_margin": 0.02},
+  "scale": {"mode": "height", "size_tol": 0.15},
+  "ref_box_cm": {"lo": [-44.9, -46.2, 0], "hi": [44.9, 41.4, 70]},
+  "mesh": {
+    "merge_dist_rel": 1e-05,
+    "min_dense_tris": 20000,
+    "tri_target": 0.9,
+    "min_part_tris": 24,
+    "part_tri_weights": {},
+    "area_exponent": 0.8,
+    "boundary_weight": 1.0,
+    "rim_weight": 1.0
+  },
+  "colour": {
+    "lightness_weight": 0.75,
+    "weights": {},
+    "anchors": {},
+    "samples_per_face": 4,
+    "dense_majority_passes": 2,
+    "majority_passes": 1,
+    "default_role": "pal_body",
+    "enforce_part_roles": true,
+    "min_role_faces": 2
+  },
+  "parts": {
+    "default": "body",
+    "reach": 0.06,
+    "island_keep": 0.25,
+    "mesh_names": {},
+    "regions": [
+      {
+        "part": "eye_L",
+        "box": [[0.048, -0.329, 0.661], [0.331, -0.034, 1.039]],
+        "roles": ["pal_belly", "pal_dark"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "eye_R",
+        "box": [[-0.331, -0.329, 0.661], [-0.048, -0.034, 1.039]],
+        "roles": ["pal_belly", "pal_dark"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "sac",
+        "box": [[-0.258, -0.531, 0.069], [0.258, -0.191, 0.531]],
+        "roles": ["pal_belly"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "body",
+        "shape": "ellipsoid",
+        "box": [[-0.391, -0.377, 0.1], [0.391, 0.5, 0.916]],
+        "roles": ["pal_body", "pal_spot", "pal_belly", "pal_dark"],
+        "note": "parts.json box, ellipsoid x 1.00"
+      },
+      {
+        "part": "leg_FL",
+        "box": [[0.181, -0.376, -0.039], [0.445, -0.049, 0.384]],
+        "roles": ["pal_body"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "leg_FR",
+        "box": [[-0.445, -0.376, -0.039], [-0.181, -0.049, 0.384]],
+        "roles": ["pal_body"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "leg_BL",
+        "box": [[0.216, -0.152, -0.039], [0.53, 0.447, 0.51]],
+        "roles": ["pal_body"],
+        "note": "parts.json box + 2.7 cm"
+      },
+      {
+        "part": "leg_BR",
+        "box": [[-0.53, -0.152, -0.039], [-0.216, 0.447, 0.51]],
+        "roles": ["pal_body"],
+        "note": "parts.json box + 2.7 cm"
+      }
+    ]
+  },
+  "plan_note": "eyes and sac are told apart by colour; the body is claimed as the ellipsoid in its box (a cut along its own surface), so the leg boxes only take the olive lumps outside it"
+}
