@@ -37,6 +37,30 @@ export const FEEL = {
   /** A dodge pressed this long before the cooldown ends still happens when it ends, s. */
   DODGE_BUFFER: 0.15,
 
+  // --- Getting hit ---
+  /** Invulnerable for this long after taking a hit, s. */
+  HURT_IFRAMES: 1.0,
+  /** Shove when hit, m/s. */
+  HURT_KNOCKBACK: 6,
+  /** Freeze on taking a hit, ms. */
+  HURT_HITSTOP_MS: 70,
+  /** Down for this long before getting back up in the feel lab, s. */
+  RESPAWN_TIME: 1.5,
+  /** Knockback velocity decays at this rate, 1/s (player and enemies). */
+  KNOCK_DECAY: 10,
+
+  // --- Combat feel ---
+  /** Hit-stop cap, ms. */
+  HITSTOP_MAX_MS: 120,
+  /** Camera shake from one frame's hits adds up to at most this, m. */
+  SHAKE_CAP: 0.45,
+  /** How long a camera kick takes to settle, s. */
+  SHAKE_TIME: 0.18,
+  /** Enemies hit by a knockback at least this strong lose their wind-up (stagger), m/s. */
+  STAGGER_KNOCKBACK: 6,
+  /** The feel lab sends the next wave this long after the last one dies, s. */
+  WAVE_DELAY: 2.0,
+
   // --- Touch (CSS px, seconds) ---
   /** Floating stick radius: full deflection at this distance from the anchor. */
   STICK_RADIUS_PX: 56,
@@ -55,7 +79,7 @@ export const FEEL = {
   /** Vertical field of view, degrees. Narrow keeps the flat, drawn look. */
   CAM_FOV_DEG: 30,
   /** World width that must always fit across the screen at the player's depth, m. */
-  CAM_VIEW_WIDTH: 11.6,
+  CAM_VIEW_WIDTH: 10.8,
   /** Floor depth that must fit top to bottom (wide screens), m. */
   CAM_VIEW_DEPTH: 15,
   /** Follow smoothing toward the player along the room, 1/s. */

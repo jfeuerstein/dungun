@@ -36,6 +36,11 @@ export interface Player {
   bufDz: number;
   /** Movement speed multiplier from the loadout (weight). */
   speedMul: number;
+  /** Knockback velocity (from being hit), decays. */
+  kx: number;
+  kz: number;
+  /** Seconds left lying down after being knocked out (0 = up). */
+  downT: number;
   hp: number;
   maxHp: number;
 }
@@ -61,6 +66,9 @@ export function makePlayer(x: number, z: number): Player {
     bufDx: 0,
     bufDz: 0,
     speedMul: 1,
+    kx: 0,
+    kz: 0,
+    downT: 0,
     hp: 6,
     maxHp: 6,
   };
@@ -176,14 +184,18 @@ export function stepPlayer(p: Player, input: InputFrame, room: Room, aimYaw: num
     }
   }
 
-  const nx = p.x + p.vx * DT;
-  const nz = p.z + p.vz * DT;
+  // Knockback rides on top of the controller's velocity and decays.
+  const decay = 1 / (1 + feel.KNOCK_DECAY * DT);
+  p.kx *= decay;
+  p.kz *= decay;
+  const nx = p.x + (p.vx + p.kx) * DT;
+  const nz = p.z + (p.vz + p.kz) * DT;
   const hit = collideCircle(room, nx, nz, feel.PLAYER_RADIUS, _pos);
   if (hit && p.dodgeT > 0) events.push({ type: 'bump', x: _pos.x, z: _pos.z });
   // Velocity follows what actually happened, so sliding along a wall keeps its tangent speed.
   if (hit) {
-    p.vx = (_pos.x - p.x) / DT;
-    p.vz = (_pos.z - p.z) / DT;
+    p.vx = (_pos.x - p.x) / DT - p.kx;
+    p.vz = (_pos.z - p.z) / DT - p.kz;
   }
   p.x = _pos.x;
   p.z = _pos.z;

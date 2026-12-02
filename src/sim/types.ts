@@ -31,6 +31,23 @@ export type SimEvent =
   | { type: 'dodgeStart'; x: number; z: number; dx: number; dz: number }
   | { type: 'dodgeEnd'; x: number; z: number }
   | { type: 'dodgeDenied' }
-  | { type: 'bump'; x: number; z: number };
+  | { type: 'bump'; x: number; z: number }
+  /** The player's frame attacked: a shot fired, a strike swung, a slam landed. */
+  | { type: 'shoot'; x: number; z: number; dx: number; dz: number; frame: string }
+  | { type: 'strike'; x: number; z: number; dx: number; dz: number; reach: number; halfArc: number; side: number }
+  | { type: 'slam'; x: number; z: number; radius: number }
+  /** A player hit landed on an enemy. `feel` indexes the sim's feel table. */
+  | { type: 'hit'; x: number; z: number; enemy: number; amount: number; feel: number; killed: boolean; dummy: boolean }
+  | { type: 'kill'; x: number; z: number; enemy: number; kind: string }
+  | { type: 'projEnd'; x: number; z: number; team: 'player' | 'enemy'; wall: boolean }
+  /** Enemy attacks. */
+  | { type: 'telegraph'; enemy: number; kind: string }
+  | { type: 'enemyAttack'; enemy: number; kind: string; x: number; z: number }
+  | { type: 'stagger'; enemy: number }
+  /** The player was hit, knocked out, got back up. */
+  | { type: 'hurt'; x: number; z: number; hp: number }
+  | { type: 'down'; x: number; z: number }
+  | { type: 'up'; x: number; z: number }
+  | { type: 'wave'; n: number };
 
 export type SimEventType = SimEvent['type'];
