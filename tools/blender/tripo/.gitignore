@@ -1,0 +1,3 @@
+# Converter build output: fixtures, decoded inputs, converted models, check sheets, reports.
+build/
+__pycache__/
