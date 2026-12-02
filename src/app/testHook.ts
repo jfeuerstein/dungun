@@ -3,6 +3,10 @@ export interface HdTestState {
   tick: number;
   /** Which screen is up: 'title', 'play', ... */
   screen: string;
+  /** 'run' (the game) or 'lab' (the feel lab). */
+  mode?: string;
+  /** The run, when this is one. */
+  run?: { phase: string; stratum: number; floor: number; room: string; kind: string; pending: boolean; card: boolean; satchel: number; drops: number; choice: boolean; result: string; kills: number };
   x: number;
   z: number;
   vx: number;

@@ -32,6 +32,10 @@ export interface Params {
   build: string | null;
   /** Comma-separated monsters the feel lab sends (default: the whole Fungal Hollows roster). */
   roster: string | null;
+  /** Start a run straight away (skips the title). */
+  run: boolean;
+  /** With `bot` in a run: the bot fights, but cards wait for a tap (tests). */
+  botcards: boolean;
 }
 
 export function parseParams(search: string): Params {
@@ -47,7 +51,7 @@ export function parseParams(search: string): Params {
     sw: q.has('sw'),
     mute: q.has('mute'),
     debug: q.has('debug'),
-    play: q.has('play') || (q.has('e2e') && !q.has('title')),
+    play: q.has('play') || (q.has('e2e') && !q.has('title') && !q.has('run')),
     seed: Math.floor(num('seed', 1)) >>> 0,
     room: q.get('room'),
     standins: q.has('standins'),
@@ -59,5 +63,7 @@ export function parseParams(search: string): Params {
     nohaptics: q.has('nohaptics'),
     build: q.get('build'),
     roster: q.get('roster'),
+    run: q.has('run'),
+    botcards: q.has('botcards'),
   };
 }

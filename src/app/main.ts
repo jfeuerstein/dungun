@@ -1,35 +1,76 @@
 /**
  * Boot and the main loop: a fixed 60 Hz sim stepped from requestAnimationFrame with an accumulator
  * (rendering interpolates, so feel is the same at 30, 60 or 120 Hz), or stepped by the test harness
- * under `?e2e`. Wires touch and keys into the gesture recogniser, the title screen, the rotate card,
+ * under `?e2e`.
+ *
+ * Two modes: a run (the game: floors, drops, campfires, the Spore Queen) and the feel lab (endless
+ * waves, the frame chip and the loadout sandbox). The title screen picks a weapon and starts a run;
+ * FEEL LAB opens the lab. Wires touch and keys into the gesture recogniser, and every overlay: HUD,
+ * drop card, campfire, banners, boss bar, the surface-or-delve card, the run summary, the rotate card,
  * the update ticket and the debug panel.
  */
 import { createAudio } from '../audio/engine';
+import { BUILDS } from '../content/builds';
 import { FRAME_ORDER, FRAMES } from '../content/frames';
+import { HOLLOWS_ROSTER } from '../content/monsters';
 import { FEEL_LAB, ROOMS } from '../content/rooms';
 import { Gestures } from '../input/gestures';
 import { DT, feel } from '../sim/constants';
+import { BOSS_FLOOR } from '../sim/run';
+import type { SimEvent } from '../sim/types';
 import { loadModels, modelSource, setForceStandins } from '../render/models';
 import { ROOM_MODELS } from '../render/roomView';
 import { createView } from '../render/view';
 import { el, injectStyles } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import { RotateCard, rotateShown } from '../ui/rotate';
+import { Banner, BossBar, CampfireSheet, ChoiceCard, DropCard, Summary } from '../ui/runUi';
 import { Sandbox } from '../ui/sandbox';
-import { BUILDS } from '../content/builds';
-import { HOLLOWS_ROSTER } from '../content/monsters';
 import { botInput } from './bot';
-import { createHaptics } from './haptics';
 import { createDebugPanel, type DebugPanel } from './debugPanel';
+import { createHaptics } from './haptics';
 import { parseParams } from './params';
 import { appVersion, createPwa } from './pwa';
-import { installHook, type HdPerfStats } from './testHook';
+import { RunBot } from './runBot';
+import { installHook, type HdPerfStats, type HdTestState } from './testHook';
 import { createWorld, type World } from './world';
 
 /** At most this many sim steps per rendered frame (a long stall does not fast-forward the game). */
 const MAX_STEPS_PER_FRAME = 5;
 
-const MODELS = [...ROOM_MODELS, 'player', 'longbow', 'dagger', 'warhammer', 'gloop', 'stringer', 'shellback', 'wisp', 'boomtoad', 'sparkeel'];
+const MODELS = [
+  ...ROOM_MODELS,
+  'trophy_drop',
+  'player',
+  'longbow',
+  'dagger',
+  'warhammer',
+  'gloop',
+  'stringer',
+  'shellback',
+  'wisp',
+  'boomtoad',
+  'sparkeel',
+  'sporequeen',
+];
+
+type Mode = 'run' | 'lab';
+
+const STORE_FRAME = 'hd.frame';
+const readStore = (k: string): string | null => {
+  try {
+    return localStorage.getItem(k);
+  } catch (_e) {
+    return null;
+  }
+};
+const writeStore = (k: string, v: string): void => {
+  try {
+    localStorage.setItem(k, v);
+  } catch (_e) {
+    /* private mode: nothing to remember */
+  }
+};
 
 async function boot(): Promise<void> {
   const params = parseParams(location.search);
@@ -47,22 +88,58 @@ async function boot(): Promise<void> {
   setForceStandins(params.standins);
   await loadModels(MODELS);
 
-  const roomDef = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
-  let frameId = params.frame && FRAMES[params.frame] ? params.frame : 'longbow';
+  const labRoom = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
+  const stored = readStore(STORE_FRAME);
+  let frameId = params.frame && FRAMES[params.frame] ? params.frame : stored && FRAMES[stored] ? stored : 'longbow';
   const startBuild = params.build ? BUILDS.find((b) => b.id === params.build) : undefined;
   if (startBuild) frameId = startBuild.loadout.frame;
   // The perf run plays the busiest build there is.
   const perfBuild = BUILDS.find((b) => b.id === 'pinball');
-  const roster = params.roster ? params.roster.split(',').filter((k) => HOLLOWS_ROSTER.includes(k as (typeof HOLLOWS_ROSTER)[number])) : [...HOLLOWS_ROSTER];
+  const rosterParam = params.roster ? params.roster.split(',').filter((k) => HOLLOWS_ROSTER.includes(k as (typeof HOLLOWS_ROSTER)[number])) : [];
+  const roster = rosterParam.length ? rosterParam : [...HOLLOWS_ROSTER];
+  let mode: Mode = params.run ? 'run' : 'lab';
+  let runSeed = params.seed;
+
+  // UI pieces that react to sim events.
+  const banner = new Banner();
+  const fade = el('div', 'hd-fade');
+  const hintLine = el('div', 'hd-hintline');
+  /** First-run hints, in order; each clears when the player has done it. */
+  const HINTS_DONE = 'hd.hints';
+  let hintStage = readStore(HINTS_DONE) === '1' ? 99 : 0;
+  const onEvent = (e: SimEvent): void => {
+    if (e.type === 'roomEnter') {
+      // A quick ink fade between rooms: the new room is built, then revealed.
+      fade.classList.add('on');
+      requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('on')));
+    }
+    if (hintStage === 2 && e.type === 'telegraph') hintStage = 3;
+    if (hintStage === 3 && e.type === 'dodgeStart') {
+      hintStage = 99;
+      writeStore(HINTS_DONE, '1');
+    }
+    if (hintStage === 1 && e.type === 'hit') hintStage = 2;
+    if (e.type === 'floor') {
+      if (e.floor === BOSS_FLOOR) banner.show("THE QUEEN'S CHAMBER", e.stratum > 1 ? `Depth ${e.stratum}` : 'Fungal Hollows');
+      else banner.show('FUNGAL HOLLOWS', `${e.stratum > 1 ? `Depth ${e.stratum} · ` : ''}Floor ${e.floor}`);
+    } else if (e.type === 'roomClear' && world.sim.run?.room.kind === 'fight') {
+      banner.show('THE WAY IS OPEN', '', 1.3);
+    } else if (e.type === 'roomEnter' && e.kind === 'campfire') {
+      banner.show('A CAMPFIRE', 'Rest, fuse, re-socket', 1.8);
+    }
+  };
+
   const makeWorld = (): World =>
     createWorld(view, audio, haptics, uiRoot, {
-      seed: params.seed,
-      room: roomDef,
+      seed: mode === 'run' ? runSeed : params.seed,
+      room: labRoom,
       frame: frameId,
-      loadout: params.perf ? perfBuild?.loadout : startBuild?.loadout,
-      waves: true,
-      roster: roster.length ? roster : [...HOLLOWS_ROSTER],
-      perf: params.perf,
+      loadout: mode === 'lab' ? (params.perf ? perfBuild?.loadout : startBuild?.loadout) : undefined,
+      waves: mode === 'lab',
+      roster,
+      perf: mode === 'lab' && params.perf,
+      run: mode === 'run',
+      onEvent,
     });
   let world: World = makeWorld();
 
@@ -72,6 +149,7 @@ async function boot(): Promise<void> {
   showFrameName();
   hud.frameChip.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (mode !== 'lab') return;
     const i = FRAME_ORDER.indexOf(frameId as (typeof FRAME_ORDER)[number]);
     // Blind test: a random other frame, so the tester cannot count taps.
     const step = params.blind ? 1 + Math.floor(Math.random() * (FRAME_ORDER.length - 1)) : 1;
@@ -98,26 +176,110 @@ async function boot(): Promise<void> {
     sandbox.open(world.sim.combat.loadout);
   });
   hud.buildChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  // --- Run overlays ---
+  const bossBar = new BossBar();
+  const dropCard = new DropCard();
+  const campfire = new CampfireSheet(() => undefined);
+  const rest = el('button', 'hd-btn gold hd-rest', 'REST');
+  rest.dataset.hd = 'rest';
+  rest.addEventListener('pointerdown', (e) => e.stopPropagation());
+  const choice = new ChoiceCard(
+    () => {
+      const s = world.sim;
+      s.run?.surface(s);
+    },
+    () => {
+      const s = world.sim;
+      s.run?.delve(s);
+    },
+  );
+  choice.shown = false;
+  const summary = new Summary(
+    () => startRun(),
+    () => showScreen('title'),
+  );
+  uiRoot.append(fade, banner.el, hintLine, bossBar.el, rest, dropCard.el, campfire.el, choice.el, summary.el);
+  rest.addEventListener('click', () => {
+    const s = world.sim;
+    const run = s.run;
+    if (!run) return;
+    gestures.cancel();
+    campfire.open({
+      heal: () => run.heal(s),
+      healed: () => run.healedHere,
+      fusable: () => run.fusable(s),
+      fuse: (a, b) => {
+        run.fuse(s, a, b);
+      },
+      swap: (i, k) => run.swap(s, i, k),
+      loadout: () => s.combat.loadout,
+      satchel: () => run.satchel,
+      hp: () => [s.player.hp, s.player.maxHp],
+    });
+  });
+
   const rotate = new RotateCard();
   uiRoot.appendChild(rotate.el);
-  let screen: 'title' | 'play' = params.play ? 'play' : 'title';
+  let screen: 'title' | 'play' = params.play || params.run ? 'play' : 'title';
   let paused = false;
+  let summaryShown = false;
 
-  // --- Title screen ---
+  // --- Title screen: pick a weapon, delve. ---
   const title = el('div', 'hd-screen');
-  title.append(
-    el('div', 'hd-title', 'HOLLOWDELVE'),
-    el('div', 'hd-sub', 'Kill it, take its trick, become something nobody else has built.'),
-  );
+  title.append(el('div', 'hd-title', 'HOLLOWDELVE'), el('div', 'hd-sub', 'Kill it, take its trick, become something nobody else has built.'));
+  const pick = el('div', 'hd-row');
+  pick.style.justifyContent = 'center';
+  const frameTiles = new Map<string, HTMLButtonElement>();
+  for (const id of FRAME_ORDER) {
+    const t = el('button', 'hd-tile');
+    t.dataset.hd = `title-${id}`;
+    t.append(el('div', 'hd-tile-name', FRAMES[id].name), el('div', 'hd-tile-sub', id === 'longbow' ? 'stand to shoot' : id === 'daggers' ? 'move to strike' : 'stand to slam'));
+    t.addEventListener('click', () => {
+      frameId = id;
+      writeStore(STORE_FRAME, id);
+      for (const [k, b] of frameTiles) b.classList.toggle('on', k === frameId);
+    });
+    frameTiles.set(id, t);
+    pick.appendChild(t);
+  }
+  for (const [k, b] of frameTiles) b.classList.toggle('on', k === frameId);
   const start = el('button', 'hd-btn gold', 'DELVE');
-  title.append(start, el('div', 'hd-hint', 'Drag to move · flick to dodge'), el('div', 'hd-hint', `v${appVersion()}`));
+  start.dataset.hd = 'delveStart';
+  const lab = el('button', 'hd-btn small', 'FEEL LAB');
+  lab.dataset.hd = 'labStart';
+  title.append(pick, start, lab, el('div', 'hd-hint', 'Drag to move · flick to dodge'), el('div', 'hd-hint', `v${appVersion()}`));
   uiRoot.appendChild(title);
+
   const showScreen = (s: typeof screen): void => {
     screen = s;
     title.style.display = s === 'title' ? '' : 'none';
     hud.visible = s === 'play';
+    if (s === 'title') {
+      summary.shown = false;
+      choice.shown = false;
+      bossBar.set(null);
+    }
   };
-  start.addEventListener('click', () => {
+  const restart = (m: Mode): void => {
+    mode = m;
+    world.dispose();
+    world = makeWorld();
+    summaryShown = false;
+    summary.shown = false;
+    choice.shown = false;
+    dropCard.close();
+    showFrameName();
+  };
+  const startRun = (): void => {
+    runSeed = (Math.imul(runSeed, 1103515245) + 12345) >>> 0;
+    restart('run');
+    audio.unlock();
+    showScreen('play');
+  };
+  start.addEventListener('click', () => startRun());
+  lab.addEventListener('click', () => {
+    restart('lab');
     audio.unlock();
     showScreen('play');
   });
@@ -155,9 +317,10 @@ async function boot(): Promise<void> {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  const overlayOpen = (): boolean => sandboxOpen || dropCard.isOpen || campfire.isOpen;
   window.addEventListener('pointerdown', (e) => {
     audio.unlock();
-    if (screen !== 'play') return;
+    if (screen !== 'play' || overlayOpen()) return;
     const p = toCss(e);
     gestures.down(e.pointerId, p.x, p.y);
   });
@@ -174,8 +337,7 @@ async function boot(): Promise<void> {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (screen === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
-      audio.unlock();
-      showScreen('play');
+      startRun();
       return;
     }
     gestures.key(e.code, true);
@@ -183,10 +345,14 @@ async function boot(): Promise<void> {
   window.addEventListener('keyup', (e) => gestures.key(e.code, false));
   // iOS: no long-press callouts, no double-tap zoom, no rubber-band scroll.
   for (const ev of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
-    document.addEventListener(ev, (e) => {
-      if ((e.target as HTMLElement | null)?.closest?.('.hd-debug, button')) return;
-      e.preventDefault();
-    }, { passive: false });
+    document.addEventListener(
+      ev,
+      (e) => {
+        if ((e.target as HTMLElement | null)?.closest?.('.hd-debug, button, .hd-sheet-body, .hd-row')) return;
+        e.preventDefault();
+      },
+      { passive: false },
+    );
   }
 
   const coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
@@ -206,14 +372,60 @@ async function boot(): Promise<void> {
     if (hidden) gestures.cancel();
   });
 
+  // --- Run overlays, per frame ---
+  const runBot = params.bot && mode === 'run' ? new RunBot() : null;
+  const ATTACK_HINT: Record<string, string> = { longbow: 'Stand still to shoot', daggers: 'Keep moving to strike', warhammer: 'Stand still: the hammer charges, then slams' };
+  const updateRunUi = (dt: number): void => {
+    banner.update(dt);
+    const s = world.sim;
+    const run = s.run;
+    // First-run hints (runs only, until each is done once).
+    if (run && screen === 'play' && hintStage < 99) {
+      if (hintStage === 0 && s.player.moveTime > 0.6) hintStage = 1;
+      const text = hintStage === 0 ? 'Drag anywhere in the lower screen to move' : hintStage === 1 ? ATTACK_HINT[s.combat.frame.id] ?? '' : hintStage === 2 ? 'Red-orange means an attack is coming' : 'Flick to dodge through it';
+      if (hintLine.textContent !== text) hintLine.textContent = text;
+      hintLine.classList.toggle('on', !dropCard.isOpen && run.phase !== 'over');
+    } else {
+      hintLine.classList.remove('on');
+    }
+    hud.frameChip.style.display = mode === 'lab' ? '' : 'none';
+    hud.buildChip.style.display = mode === 'lab' ? '' : 'none';
+    if (!run || screen !== 'play') {
+      bossBar.set(null);
+      rest.classList.remove('on');
+      return;
+    }
+    if (runBot && !params.botcards) runBot.decide(s);
+    if (run.pending && !dropCard.isOpen) {
+      gestures.cancel();
+      const d = run.pending;
+      dropCard.open(d, s.combat.loadout, run.satchelCount, run.firstSight(d.item.trophy), {
+        socket: (k) => run.socketPending(s, k),
+        stash: () => run.stashPending(),
+        leave: () => run.leavePending(),
+      });
+    }
+    choice.shown = run.choiceReady;
+    if (run.phase === 'over' && run.result && !summaryShown) {
+      summaryShown = true;
+      summary.show(run.result, s.combat.frame.id);
+    }
+    const boss = s.combat.enemies.find((e) => e.alive && e.kind === 'sporequeen');
+    bossBar.set(boss && boss.spawnT <= 0 ? boss.hp / boss.maxHp : null);
+    // REST appears beside the campfire.
+    const fire = run.room.kind === 'campfire' ? s.room.props.find((p) => p.kind === 'campfire') : undefined;
+    const near = fire ? Math.hypot(fire.x - s.player.x, fire.z - s.player.z) < 2.4 : false;
+    rest.classList.toggle('on', near && !campfire.isOpen && !dropCard.isOpen);
+  };
+
   // --- Loop ---
   const stats: HdPerfStats = { frames: 0, workMs: [], drawCalls: 0, triangles: 0, stepMs: [] };
   const eventLog: string[] = [];
   const stepOnce = (): void => {
     let input = gestures.sample();
-    if (params.bot) input = botInput(world.sim.tick, input);
+    if (params.bot) input = runBot ? runBot.input(world.sim, input) : botInput(world.sim.tick, input);
     const t0 = performance.now();
-    if (screen === 'play' && !paused && !sandboxOpen) world.step(input);
+    if (screen === 'play' && !paused && !overlayOpen()) world.step(input);
     stats.stepMs?.push(performance.now() - t0);
     for (const e of world.sim.events) eventLog.push(e.type);
   };
@@ -221,12 +433,17 @@ async function boot(): Promise<void> {
     const p = world.sim.player;
     hud.update(p.hp, p.maxHp, 1 - p.dodgeCd / feel.DODGE_COOLDOWN, gestures.stick, feel.STICK_RADIUS_PX);
     world.render(alpha, dt);
+    updateRunUi(dt);
     const info = view.info();
     stats.drawCalls = info.calls;
     stats.triangles = info.triangles;
     if (debug) {
       const pl = world.sim.player;
-      debug.setStats(`tick ${world.sim.tick}  calls ${info.calls}  tris ${info.triangles}\npos ${pl.x.toFixed(2)}, ${pl.z.toFixed(2)}  flicks ${gestures.flicks}\nshots ${world.sim.combat.liveProjectiles}  wave ${world.sim.wave}`);
+      const r = world.sim.run;
+      debug.setStats(
+        `tick ${world.sim.tick}  calls ${info.calls}  tris ${info.triangles}\npos ${pl.x.toFixed(2)}, ${pl.z.toFixed(2)}  flicks ${gestures.flicks}\nshots ${world.sim.combat.liveProjectiles}  wave ${world.sim.wave}` +
+          (r ? `\nfloor ${r.stratum}-${r.floor} room ${r.roomIndex + 1}/${r.plan.length} ${r.phase} kills ${r.kills}` : ''),
+      );
     }
   };
 
@@ -258,24 +475,28 @@ async function boot(): Promise<void> {
       renderFrame(1, ticks * DT);
     },
     state() {
-      const p = world.sim.player;
+      const s = world.sim;
+      const p = s.player;
+      const run = s.run;
       const models: Record<string, 'glb' | 'standin'> = {};
       for (const [k, v] of modelSource) models[k] = v;
-      const out = {
-        tick: world.sim.tick,
+      const l = s.combat.loadout;
+      const out: HdTestState = {
+        tick: s.tick,
         screen,
+        mode,
         x: p.x,
         z: p.z,
         vx: p.vx,
         vz: p.vz,
         facing: p.facing,
         hp: p.hp,
-        frame: world.sim.combat.frame.id,
-        sockets: [world.sim.combat.loadout.weapon[0], world.sim.combat.loadout.weapon[1], world.sim.combat.loadout.armor, world.sim.combat.loadout.boots].map((x) => x?.trophy ?? ''),
+        frame: s.combat.frame.id,
+        sockets: [l.weapon[0], l.weapon[1], l.armor, l.boots].map((x) => x?.trophy ?? ''),
         sandbox: sandboxOpen,
-        enemies: world.sim.combat.enemies.filter((e) => e.alive && !e.dummy).length,
-        projectiles: world.sim.combat.liveProjectiles,
-        wave: world.sim.wave,
+        enemies: s.combat.enemies.filter((e) => e.alive && !e.dummy).length,
+        projectiles: s.combat.liveProjectiles,
+        wave: s.wave,
         dodging: p.dodgeT > 0,
         dodgeCd: p.dodgeCd,
         events: eventLog.splice(0),
@@ -284,7 +505,23 @@ async function boot(): Promise<void> {
         feelRows: debug?.rows ?? 0,
         models,
         audio: { running: audio.running, loaded: audio.loaded },
-        ui: { updateOffered: pwa.updateReady, swState: pwa.swState },
+        run: run
+          ? {
+              phase: run.phase,
+              stratum: run.stratum,
+              floor: run.floor,
+              room: run.room.def.id,
+              kind: run.room.kind,
+              pending: run.pending !== null,
+              card: dropCard.isOpen,
+              satchel: run.satchelCount,
+              drops: run.drops.length,
+              choice: run.choiceReady,
+              result: run.result?.result ?? '',
+              kills: run.kills,
+            }
+          : undefined,
+        ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen },
       };
       return out;
     },

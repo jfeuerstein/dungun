@@ -16,6 +16,7 @@ import { createFxView, FX, type FxView } from '../render/fxView';
 import { createPlayerView, type PlayerView } from '../render/playerView';
 import { buildRoomView, type RoomView } from '../render/roomView';
 import { createTrophyFxView, type TrophyFxView } from '../render/trophyFxView';
+import { createDropView, type DropView } from '../render/dropView';
 import { MONSTERS } from '../content/monsters';
 import type { Loadout } from '../sim/combat/loadout';
 import type { View } from '../render/view';
@@ -39,15 +40,23 @@ export interface WorldOptions {
   waves?: boolean;
   roster?: readonly string[];
   perf?: boolean;
+  /** A real run (floors, drops, the boss) instead of the feel lab. */
+  run?: boolean;
+  /** Told about every sim event after the world's own feedback (UI screens). */
+  onEvent?: (e: SimEvent) => void;
 }
 
 /** Sound ids for each frame's attack. */
 const ATTACK_SOUND: Record<string, string> = { longbow: 'bow_release', daggers: 'dagger_swish', warhammer: 'hammer_slam' };
 
 export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, uiRoot: HTMLElement, opts: WorldOptions): World {
-  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves, roster: opts.roster, perf: opts.perf });
-  const roomView: RoomView = buildRoomView(sim.room);
+  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves && !opts.run, roster: opts.roster, perf: opts.perf, run: opts.run });
+  let roomView: RoomView = buildRoomView(sim.room);
   view.scene.add(roomView.group);
+  const drops: DropView = createDropView(view.scene, view.fx);
+  /** Music for where we are. */
+  const musicFor = (kind: string): string => (kind === 'boss' ? 'boss' : kind === 'campfire' ? 'camp' : 'hollows_explore');
+  if (sim.run) audio.music(musicFor(sim.run.room.kind));
   const pv: PlayerView = createPlayerView();
   view.scene.add(pv.root);
   const ev: EnemyView = createEnemyView(view.fx);
@@ -81,6 +90,37 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
     const c = sim.combat;
     tfx.event(e);
     switch (e.type) {
+      case 'roomEnter':
+        // A new room: rebuild what is drawn, start its music, put the camera on the player.
+        view.scene.remove(roomView.group);
+        roomView.dispose();
+        roomView = buildRoomView(sim.room);
+        view.scene.add(roomView.group);
+        view.cam.reset(sim.room, sim.player.x, sim.player.z);
+        audio.music(musicFor(e.kind));
+        break;
+      case 'doorsSeal':
+        roomView.setFarDoorSealed(true);
+        audio.play('door_seal', { gain: 0.8 });
+        frameShake += 0.06;
+        break;
+      case 'roomClear':
+        roomView.setFarDoorSealed(false);
+        audio.play('door_open', { gain: 0.8 });
+        break;
+      case 'drop':
+        audio.play(`drop_${e.tier}`, { gain: 0.9, jitter: 0 });
+        if (e.tier !== 'white') haptics.tick(true);
+        break;
+      case 'pickup':
+        audio.play('pickup', { gain: 0.9 });
+        break;
+      case 'bossDown':
+        audio.cue('relic_swell', 0.9);
+        frameShake += 0.4;
+        fx.burst(e.x, 1, e.z, 40, 0xc8f0b0, 6, 0.2, 0.9);
+        haptics.tick(true);
+        break;
       case 'dodgeStart':
         audio.play('dodge', { gain: 0.8 });
         haptics.tick();
@@ -226,7 +266,10 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
     },
     render(alpha, dt) {
       frameShake = 0;
-      for (const e of frameEvents) feedback(e);
+      for (const e of frameEvents) {
+        feedback(e);
+        opts.onEvent?.(e);
+      }
       frameEvents.length = 0;
       if (frameShake > 0) view.cam.shake(Math.min(feel.SHAKE_CAP, frameShake), feel.SHAKE_TIME);
 
@@ -271,10 +314,12 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       ev.update(sim.combat, alpha, dt, view.cam.camera);
       fx.update(sim.combat, alpha, dt, view.cam.camera, playerPos);
       tfx.update(sim.combat, alpha, dt, view.cam.camera);
+      drops.update(sim.run?.drops ?? [], dt);
       view.render();
     },
     dispose() {
       view.scene.remove(roomView.group, pv.root, ev.group);
+      drops.dispose();
       ev.dispose();
       fx.dispose();
       tfx.dispose();

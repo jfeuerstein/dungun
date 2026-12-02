@@ -64,6 +64,26 @@ const CSS = `
 .hd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid ${UI.ink}; }
 .hd-pitch { font-size: 12px; color: ${UI.bone2}; padding: 2px 14px 2px; min-height: 16px; line-height: 1.35; }
 .hd-btn.small { font-size: 13px; padding: 7px 12px; box-shadow: 0 3px 0 ${UI.ink}; }
+.hd-tile.socket { min-width: calc(50% - 4px); flex: 1 1 calc(50% - 4px); }
+.hd-effect { color: ${UI.bone}; margin: 3px 0; line-height: 1.3; }
+.hd-new { background: ${UI.gold}; color: ${UI.ink}; font-weight: 900; font-size: 12px; border-radius: 6px; padding: 3px 7px; }
+.hd-banner { position: absolute; left: 0; right: 0; top: 22%; text-align: center; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+.hd-banner.on { opacity: 1; }
+.hd-banner-title { font-size: 26px; font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 3px 0 ${UI.ink}, 0 0 18px rgba(22,20,28,0.9); }
+.hd-banner-sub { font-size: 14px; color: ${UI.bone2}; text-shadow: 0 2px 0 ${UI.ink}; margin-top: 4px; }
+.hd-bossbar { position: absolute; left: 14px; right: 14px; top: calc(52px + env(safe-area-inset-top)); display: none; }
+.hd-bossbar.on { display: block; }
+.hd-bossname { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-align: center; text-shadow: 0 2px 0 ${UI.ink}; margin-bottom: 3px; }
+.hd-bosstrack { height: 10px; background: ${UI.ink}; border: 2px solid ${UI.bone2}; border-radius: 6px; overflow: hidden; }
+.hd-bossfill { height: 100%; width: 100%; background: ${UI.violet}; transition: width 0.15s; }
+.hd-title.small { font-size: 30px; }
+.hd-summary { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 360px; }
+.hd-rest { position: absolute; left: 50%; bottom: calc(26% + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; pointer-events: auto; }
+.hd-rest.on { display: block; }
+.hd-fade { position: absolute; inset: 0; background: ${UI.ink}; opacity: 0; pointer-events: none; transition: opacity 0.28s; }
+.hd-fade.on { opacity: 1; transition: none; }
+.hd-hintline { position: absolute; left: 16px; right: 16px; bottom: calc(14% + env(safe-area-inset-bottom)); text-align: center; font-size: 15px; font-weight: 800; color: ${UI.bone}; text-shadow: 0 2px 0 ${UI.ink}, 0 0 12px rgba(22,20,28,0.9); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.hd-hintline.on { opacity: 1; }
 .hd-debug { position: absolute; right: 6px; top: 50px; width: 230px; max-height: 70vh; overflow: auto; pointer-events: auto; background: rgba(22,20,28,0.92); border: 1px solid ${UI.plum}; border-radius: 8px; font: 11px ui-monospace, Menlo, monospace; padding: 6px; touch-action: pan-y; }
 .hd-debug label { display: grid; grid-template-columns: 1fr 70px; gap: 4px; align-items: center; margin: 2px 0; }
 .hd-debug input { width: 70px; font: inherit; background: ${UI.ink2}; color: ${UI.bone}; border: 1px solid ${UI.plum}; border-radius: 3px; }

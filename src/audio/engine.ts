@@ -62,6 +62,8 @@ export interface AudioEngine {
   play(id: string, opts?: PlayOpts): void;
   /** Start (or cross-fade to) a music track. */
   music(id: string | null, fadeSec?: number): void;
+  /** Play a one-shot music cue (a sting) over whatever is playing. */
+  cue(id: string, gain?: number): void;
   /** Fade the combat layer in (1) or out (0). */
   combat(level: number, fadeSec?: number): void;
   setVolumes(sfx: number, music: number): void;
@@ -242,6 +244,17 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
         return;
       }
       startMusic(id, fadeSec);
+    },
+    cue(id, g = 1) {
+      if (!ctx || !musicBus || ctx.state !== 'running') return;
+      const buf = musicBuffers.get(id);
+      if (!buf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.value = g;
+      src.connect(gain).connect(musicBus);
+      src.start();
     },
     combat(level, fadeSec = 0.8) {
       if (!ctx || !musicBus) return;

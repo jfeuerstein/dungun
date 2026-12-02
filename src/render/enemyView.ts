@@ -254,6 +254,13 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
         b.rig.scale.set(base, base, base);
         animate(b, e, spring, dt);
         let shadowK = 1;
+        if (e.alive && e.spawnT > 0) {
+          // Emerging: rises out of the floor.
+          const k = 1 - Math.min(1, e.spawnT / 0.6);
+          b.rig.scale.set(base * (0.3 + 0.7 * k), base * k, base * (0.3 + 0.7 * k));
+          b.rig.position.y = -0.4 * (1 - k);
+          shadowK = k;
+        }
         if (!e.alive) {
           // Death: a quick swell, then shrink into the floor.
           const k = Math.min(1, e.deadT / 0.35);
