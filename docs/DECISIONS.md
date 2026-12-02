@@ -99,3 +99,24 @@ last. Entries are tagged with the milestone they were made in.
     codex and forge that keep it are M4. Delving repeats the Fungal Hollows one depth harder until
     other biomes exist.
 30. *[M3]* **Dying is not instant:** the fall plays for 1.4 s before the summary.
+31. *[M4]* **The trophies you take down travel with you.** Starting a run takes the camp loadout off the
+    wall; what comes home goes back on it, and the run's final sockets become the camp loadout. A wall
+    trophy you swap into the satchel mid-run is lost if you die before surfacing: the satchel is the risk.
+32. *[M4]* **Unlocks:** sockets as in the doc's onboarding (Weapon I and Boots first; armor once you
+    reach floor 3; Weapon II after the Queen). Stations: codex after a first run, forge at floor 3, the
+    Rift Gate (sealed: the Daily Rift is post-v1) after the Queen.
+33. *[M4]* **Forge costs:** moving a quirk consumes the donor (as the doc says); rerolling a quirk
+    consumes another trophy of the same monster (the doc gives no cost; without one rerolls are free).
+34. *[M4]* **Mutations with one biome:** the second trick comes from another Fungal Hollows monster.
+    Gloop: splits in two on death; Shellback: its shell takes 40% off hits unless it is attacking; Wisp:
+    phases out for a moment every few seconds; Boomtoad: bursts on death; Stringer: leaves webs as it
+    walks; Sparkeel: pulses a telegraphed shock ring. 25% of monsters at depth 2, +20% a depth after.
+35. *[M4]* **Queen's Crown at "half strength"** is the other slots' effects at Cracked quality (half of
+    every number is meaningless for counts and dodge styles). A real boots trophy still decides the dodge.
+36. *[M4]* **Relics equip on pickup** (no card): there are only two and you keep both once found.
+37. *[M4]* **Saves repair rather than reject:** unknown or broken fields are dropped or reset field by
+    field, uids are made unique, sockets pointing at missing trophies are emptied. `?e2e` keeps the save
+    in memory only.
+38. *[M4]* **Monsters steer round props.** A Gloop could wedge itself in a corner pocket behind a prop,
+    out of the bow's line of fire, and a fight could never end. A blocked monster now tries sliding 60°
+    either way.

@@ -201,20 +201,20 @@ Procedure in `docs/PLAYTEST.md` (M2).
 **Gate — a full run is fun:** testers finish a run and start another unprompted. Procedure in
 `docs/PLAYTEST.md` (M3).
 
-### M4 — Camp and variance `[ ]`
+### M4 — Camp and variance `[x]`
 
-- [ ] Camp scene with stations unlocking by depth (Forge, then Codex, then the Rift Gate as a locked teaser)
-- [ ] Trophy wall (sort by monster, slot, quirk); bestiary codex with silhouettes
-- [ ] Forge: fuse to raise quality, transfer a quirk, reroll a quirk
-- [ ] Loadout presets and share codes
-- [ ] Mutations: delving past the boss returns deeper Fungal Hollows floors with two-trick monsters
-      and violet-beam mutated trophies
-- [ ] Relic slot and 2 relics
-- [ ] Socket onboarding (start with one weapon socket and boots; armor and the second weapon socket
-      unlock over the first strata)
-- [ ] Saves: IndexedDB, versioned migrations, export / import code
+- [x] Camp screen with stations unlocking by depth (Forge after floor 3, Codex after a first run, the Rift Gate as a sealed teaser after the Queen); camp scene models in progress
+- [x] Trophy wall (sorted by monster and quality); bestiary codex with silhouettes until found
+- [x] Forge: fuse to raise quality, move a quirk, reroll a quirk
+- [x] Loadout presets and share codes (copy in camp, paste in the feel lab's sandbox)
+- [x] Mutations: from stratum 2, monsters carry a second trick (phasing, shells, webs, shock pulses,
+      splitting, bursting) and drop violet two-trick trophies
+- [x] Relic slot and 2 relics (Queen's Crown, Glass Idol), dropped by the Queen
+- [x] Socket onboarding (one weapon socket and boots at first; armor at floor 3; the second weapon socket after the Queen)
+- [x] Saves: IndexedDB with localStorage and memory fallbacks, repair-on-load migration, export / import code
 
-**Gate — the chase works:** testers replay to hunt a specific trophy or quirk.
+**Gate — the chase works:** testers replay to hunt a specific trophy or quirk. Procedure in
+`docs/PLAYTEST.md` (M4).
 
 ### M5 — Polish and v1.0 `[ ]`
 

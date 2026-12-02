@@ -2,7 +2,8 @@
 
 A portrait, one-thumb dungeon crawler where every monster you kill can become part of your build.
 Pick a weapon, delve five floors of the Fungal Hollows, take the monsters' tricks as trophies, beat the
-Spore Queen, and decide whether to surface with your haul or delve deeper.
+Spore Queen, and decide whether to surface with your haul or delve deeper. Back at camp, hang your
+trophies on the wall, forge them, fill the codex, and plan the next build.
 Built with Three.js and TypeScript, shipped as an installable web app for iPhone.
 
 **Play:** https://jfeuerstein.github.io/dungun/ — open it in Safari, tap Share, then **Add to Home

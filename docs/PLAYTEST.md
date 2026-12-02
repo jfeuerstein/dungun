@@ -103,3 +103,24 @@ stash it (six slots), or leave it. After the Queen, surface (everything comes ho
    step up? Numbers in `src/sim/combat/ai.ts` (stepBoss) and `src/content/monsters.ts`.
 6. **Campfire.** Do REST, fuse and swap make sense without explanation?
 7. **The first-run hints.** Helpful or in the way? (They show once; clear site data to see them again.)
+
+## M4 — Camp and variance
+
+The title screen is now the camp. Everything you bring home hangs on the trophy wall; the camp
+loadout is what you start the next run with. Sockets open with depth (armor at floor 3, the second
+weapon after the Queen). The forge opens at floor 3, the codex after your first run. Delve past the
+Queen and monsters start carrying a second trick (tinted violet); they drop violet two-trick trophies.
+The Queen drops a relic you do not own yet.
+
+1. **The chase works (the gate).** After a few runs: is there a trophy or quirk you want, and do you
+   go back down for it? Does the codex make you curious about what you have not found?
+2. **Socket onboarding.** Does starting with only Weapon I and Boots feel like a good first run, and do
+   the unlocks arrive at satisfying moments?
+3. **The camp screen.** Can you socket from the wall without help (tap a socket, then a trophy)? Is the
+   forge understandable (fuse, move a quirk, reroll)? Anything you looked for and could not find?
+4. **Mutations.** Past the first Queen: can you tell a mutated monster, and what its second trick does?
+   Do violet trophies feel worth delving for?
+5. **Relics.** Queen's Crown (everything in every slot, at Cracked strength) and Glass Idol (spent shots
+   shatter; you take double damage): do they break the game in a fun way?
+6. **Saves.** Close the app fully and reopen: is everything still there? BACK UP SAVE copies a code;
+   RESTORE SAVE takes it back.
