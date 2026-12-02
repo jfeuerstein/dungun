@@ -1,0 +1,28 @@
+{
+  "name": "gloop",
+  "units": "cm",
+  "axes": "x = width (+x is the gloop's left), y = depth (faces -y), z = up; origin = base centre on the floor",
+  "scale_anchor": "docs/ART.md box 80 x 80 x 60",
+  "read": "a slime caught mid-split: two overlapping domes meet in a deep crease (pinched waist), each with its own nucleus and its own eye",
+  "overall_cm": [80, 80, 60],
+  "max_tris": 1200,
+  "tol_cm": 0.6,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_body": "#6fae58",
+    "pal_core": "#d8e07a",
+    "pal_eye": "#1f2a28"
+  },
+  "parts": [
+    {"name": "body", "shape": "union of two sagging gumdrop lobes (superellipse plan p 2.5, centres x +-15, radii 25 x 40, height 58.6, 16 x 6 facets, widest at z 7) meeting in a crease: a groove about 10 cm deep on top and 5 cm notches front and back; a flattened nucleus (22 x 22 x 9, pal_core) bulges from the top of each lobe",
+     "size_cm": [80, 80, 60], "position_cm": [0, 0, 0], "pivot_cm": [0, 0, 0], "parent": "root",
+     "roles": ["pal_body", "pal_core"], "attaches_to": null},
+    {"name": "eye_L", "shape": "dark bead, ellipsoid 10 x 6 x 14, bulging 4 cm from the front of the left lobe; origin at its centre for blinks",
+     "size_cm": [10, 5.7, 14], "position_cm": [15, -35, 27], "pivot_cm": [15, -35, 34], "parent": "body",
+     "roles": ["pal_eye"], "attaches_to": "body"},
+    {"name": "eye_R", "shape": "mirror of eye_L on the right lobe",
+     "size_cm": [10, 5.7, 14], "position_cm": [-15, -35, 27], "pivot_cm": [-15, -35, 34], "parent": "body",
+     "roles": ["pal_eye"], "attaches_to": "body"}
+  ],
+  "sockets": []
+}

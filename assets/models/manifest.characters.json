@@ -1,0 +1,224 @@
+[
+  {
+    "name": "player",
+    "file": "player.glb",
+    "size": [0.801, 0.56, 1.2],
+    "tris": 1204,
+    "parts": ["body", "head", "cape", "arm_L", "arm_R", "leg_L", "leg_R"],
+    "sockets": ["socket_hand_R", "socket_hand_L", "socket_back"],
+    "roles": {
+      "pal_cloth": "#2e5d62",
+      "pal_tunic": "#c8b386",
+      "pal_mask": "#e9e1cb",
+      "pal_trim": "#c9a240",
+      "pal_glove": "#5b4636",
+      "pal_dark": "#2a2630"
+    },
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-0.4, 0.0, -0.3], "max": [0.4, 1.2, 0.26]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.38, 0.0]},
+      "head": {"parent": "body", "pivot": [0.0, 0.76, 0.0]},
+      "cape": {"parent": "body", "pivot": [0.0, 0.76, -0.12]},
+      "arm_L": {"parent": "body", "pivot": [0.21, 0.7, 0.0]},
+      "arm_R": {"parent": "body", "pivot": [-0.21, 0.7, 0.0]},
+      "leg_L": {"parent": "root", "pivot": [0.1, 0.38, 0.0]},
+      "leg_R": {"parent": "root", "pivot": [-0.1, 0.38, 0.0]},
+      "socket_hand_R": {"parent": "arm_R", "pivot": [-0.319, 0.414, 0.025]},
+      "socket_hand_L": {"parent": "arm_L", "pivot": [0.319, 0.414, 0.025]},
+      "socket_back": {"parent": "body", "pivot": [0.0, 0.62, -0.21]}
+    }
+  },
+  {
+    "name": "longbow",
+    "file": "longbow.glb",
+    "size": [0.15, 0.243, 1.304],
+    "tris": 352,
+    "parts": ["bow", "string"],
+    "sockets": [],
+    "roles": {"pal_wood": "#7d6247", "pal_grip": "#4a3a30", "pal_string": "#e2dac4", "pal_trim": "#c9a240"},
+    "origin": "grip (centre of the hand hold); the bow spans z -65..65",
+    "bbox_gltf": {"min": [-0.075, -0.652, -0.209], "max": [0.075, 0.652, 0.034]},
+    "nodes": {
+      "bow": {"parent": "root", "pivot": [0.0, 0.0, 0.0]},
+      "string": {"parent": "bow", "pivot": [0.0, 0.0, -0.201]}
+    }
+  },
+  {
+    "name": "dagger",
+    "file": "dagger.glb",
+    "size": [0.08, 0.04, 0.45],
+    "tris": 214,
+    "parts": ["dagger"],
+    "sockets": [],
+    "roles": {"pal_blade": "#b8c3c6", "pal_grip": "#4a3a30", "pal_trim": "#c9a240"},
+    "origin": "grip (centre of the hand hold); the dagger spans z -10..35",
+    "bbox_gltf": {"min": [-0.04, -0.1, -0.02], "max": [0.04, 0.35, 0.02]},
+    "nodes": {"dagger": {"parent": "root", "pivot": [0.0, 0.0, 0.0]}}
+  },
+  {
+    "name": "warhammer",
+    "file": "warhammer.glb",
+    "size": [0.5, 0.299, 1.2],
+    "tris": 396,
+    "parts": ["haft", "head"],
+    "sockets": [],
+    "roles": {"pal_stone": "#7f878a", "pal_wood": "#7d6247", "pal_grip": "#4a3a30", "pal_trim": "#c9a240"},
+    "origin": "grip (lower hand hold); the hammer spans z -18..102",
+    "bbox_gltf": {"min": [-0.25, -0.18, -0.15], "max": [0.25, 1.02, 0.15]},
+    "nodes": {
+      "haft": {"parent": "root", "pivot": [0.0, 0.0, 0.0]},
+      "head": {"parent": "haft", "pivot": [0.0, 0.75, 0.0]}
+    }
+  },
+  {
+    "name": "gloop",
+    "file": "gloop.glb",
+    "size": [0.8, 0.8, 0.6],
+    "tris": 696,
+    "parts": ["body", "eye_L", "eye_R"],
+    "sockets": [],
+    "roles": {"pal_body": "#6fae58", "pal_core": "#d8e07a", "pal_eye": "#1f2a28"},
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-0.4, 0.0, -0.4], "max": [0.4, 0.6, 0.4]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.0, 0.0]},
+      "eye_L": {"parent": "body", "pivot": [0.15, 0.34, 0.35]},
+      "eye_R": {"parent": "body", "pivot": [-0.15, 0.34, 0.35]}
+    }
+  },
+  {
+    "name": "shellback",
+    "file": "shellback.glb",
+    "size": [0.897, 1.083, 0.595],
+    "tris": 874,
+    "parts": ["body", "shell", "head", "leg_L0", "leg_L1", "leg_L2", "leg_R0", "leg_R1", "leg_R2"],
+    "sockets": [],
+    "roles": {"pal_shell": "#2e3f6e", "pal_shine": "#8fb0d8", "pal_body": "#a8946a", "pal_dark": "#2a2630"},
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-0.448, 0.0, -0.534], "max": [0.448, 0.595, 0.549]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.11, -0.04]},
+      "shell": {"parent": "body", "pivot": [0.0, 0.08, -0.05]},
+      "head": {"parent": "body", "pivot": [0.0, 0.13, 0.38]},
+      "leg_L0": {"parent": "body", "pivot": [0.24, 0.12, 0.24]},
+      "leg_L1": {"parent": "body", "pivot": [0.24, 0.12, -0.04]},
+      "leg_L2": {"parent": "body", "pivot": [0.24, 0.12, -0.31]},
+      "leg_R0": {"parent": "body", "pivot": [-0.24, 0.12, 0.24]},
+      "leg_R1": {"parent": "body", "pivot": [-0.24, 0.12, -0.04]},
+      "leg_R2": {"parent": "body", "pivot": [-0.24, 0.12, -0.31]}
+    }
+  },
+  {
+    "name": "wisp",
+    "file": "wisp.glb",
+    "size": [0.7, 0.5, 1.3],
+    "tris": 648,
+    "parts": ["body", "mask", "tail", "arm_L", "arm_R"],
+    "sockets": [],
+    "roles": {"pal_body": "#c6d8e2", "pal_mask": "#ece2c8", "pal_glow": "#7fe3c6"},
+    "origin": "base centre on the floor; the wisp hovers in the file (tail tip 6 cm above the floor)",
+    "bbox_gltf": {"min": [-0.35, 0.06, -0.25], "max": [0.35, 1.3, 0.25]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.7, 0.0]},
+      "mask": {"parent": "body", "pivot": [0.0, 1.0, 0.19]},
+      "tail": {"parent": "body", "pivot": [0.0, 0.72, 0.0]},
+      "arm_L": {"parent": "body", "pivot": [0.18, 0.96, 0.01]},
+      "arm_R": {"parent": "body", "pivot": [-0.18, 0.96, 0.01]}
+    }
+  },
+  {
+    "name": "boomtoad",
+    "file": "boomtoad.glb",
+    "size": [0.898, 0.876, 0.695],
+    "tris": 1030,
+    "parts": ["body", "sac", "eye_L", "eye_R", "leg_FL", "leg_FR", "leg_BL", "leg_BR"],
+    "sockets": [],
+    "roles": {"pal_body": "#7a8a3a", "pal_spot": "#e9c93e", "pal_belly": "#dcd09a", "pal_dark": "#2a2630"},
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-0.449, -0.0, -0.414], "max": [0.449, 0.695, 0.462]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.07, -0.04]},
+      "sac": {"parent": "body", "pivot": [0.0, 0.29, 0.27]},
+      "eye_L": {"parent": "body", "pivot": [0.17, 0.595, 0.18]},
+      "eye_R": {"parent": "body", "pivot": [-0.17, 0.595, 0.18]},
+      "leg_FL": {"parent": "body", "pivot": [0.25, 0.22, 0.16]},
+      "leg_FR": {"parent": "body", "pivot": [-0.25, 0.22, 0.16]},
+      "leg_BL": {"parent": "body", "pivot": [0.26, 0.24, -0.14]},
+      "leg_BR": {"parent": "body", "pivot": [-0.26, 0.24, -0.14]}
+    }
+  },
+  {
+    "name": "stringer",
+    "file": "stringer.glb",
+    "size": [1.2, 1.189, 0.6],
+    "tris": 876,
+    "parts": ["body", "abdomen", "leg_L0", "leg_L1", "leg_L2", "leg_L3", "leg_R0", "leg_R1", "leg_R2", "leg_R3"],
+    "sockets": [],
+    "roles": {"pal_body": "#5a3d64", "pal_mark": "#b99bd3", "pal_eye": "#e9ec8a"},
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-0.6, 0.0, -0.629], "max": [0.6, 0.6, 0.56]},
+    "nodes": {
+      "body": {"parent": "root", "pivot": [0.0, 0.4, 0.12]},
+      "abdomen": {"parent": "body", "pivot": [0.0, 0.42, -0.02]},
+      "leg_L0": {"parent": "body", "pivot": [0.13, 0.4, 0.22]},
+      "leg_L1": {"parent": "body", "pivot": [0.13, 0.4, 0.15]},
+      "leg_L2": {"parent": "body", "pivot": [0.13, 0.4, 0.08]},
+      "leg_L3": {"parent": "body", "pivot": [0.13, 0.4, 0.01]},
+      "leg_R0": {"parent": "body", "pivot": [-0.13, 0.4, 0.22]},
+      "leg_R1": {"parent": "body", "pivot": [-0.13, 0.4, 0.15]},
+      "leg_R2": {"parent": "body", "pivot": [-0.13, 0.4, 0.08]},
+      "leg_R3": {"parent": "body", "pivot": [-0.13, 0.4, 0.01]}
+    }
+  },
+  {
+    "name": "sparkeel",
+    "file": "sparkeel.glb",
+    "size": [0.491, 1.6, 0.598],
+    "tris": 594,
+    "parts": ["seg0", "seg1", "seg2", "seg3", "seg4", "seg5", "fin_L", "fin_R"],
+    "sockets": [],
+    "roles": {"pal_body": "#3a6db0", "pal_belly": "#cfd9cc", "pal_fin": "#f2e14a"},
+    "origin": "base centre on the floor; the eel hovers in the file (belly 20 cm above the floor)",
+    "bbox_gltf": {"min": [-0.246, 0.195, -0.8], "max": [0.246, 0.598, 0.8]},
+    "nodes": {
+      "seg0": {"parent": "root", "pivot": [0.0, 0.34, 0.57]},
+      "seg1": {"parent": "seg0", "pivot": [0.0, 0.34, 0.57]},
+      "seg2": {"parent": "seg1", "pivot": [0.0, 0.34, 0.34]},
+      "seg3": {"parent": "seg2", "pivot": [0.0, 0.34, 0.11]},
+      "seg4": {"parent": "seg3", "pivot": [0.0, 0.34, -0.12]},
+      "seg5": {"parent": "seg4", "pivot": [0.0, 0.34, -0.35]},
+      "fin_L": {"parent": "seg1", "pivot": [0.11, 0.3, 0.46]},
+      "fin_R": {"parent": "seg1", "pivot": [-0.11, 0.3, 0.46]}
+    }
+  },
+  {
+    "name": "sporequeen",
+    "file": "sporequeen.glb",
+    "size": [2.574, 2.574, 3.0],
+    "tris": 2318,
+    "parts": ["stem", "cap", "crown", "arm_L", "arm_R", "sac_0", "sac_1", "sac_2", "sac_3"],
+    "sockets": [],
+    "roles": {
+      "pal_cap": "#a2638f",
+      "pal_gill": "#dccbd6",
+      "pal_stem": "#d6cbb0",
+      "pal_spore": "#c5d36a",
+      "pal_glow": "#7fe3c6",
+      "pal_trim": "#c9a240"
+    },
+    "origin": "base centre on the floor",
+    "bbox_gltf": {"min": [-1.287, 0.0, -1.287], "max": [1.287, 3.0, 1.287]},
+    "nodes": {
+      "stem": {"parent": "root", "pivot": [0.0, 0.0, 0.0]},
+      "cap": {"parent": "stem", "pivot": [0.0, 2.14, 0.0]},
+      "crown": {"parent": "cap", "pivot": [0.0, 2.72, 0.0]},
+      "arm_L": {"parent": "stem", "pivot": [0.36, 1.8, 0.08]},
+      "arm_R": {"parent": "stem", "pivot": [-0.36, 1.8, 0.08]},
+      "sac_0": {"parent": "cap", "pivot": [0.453, 2.605, 0.453]},
+      "sac_1": {"parent": "cap", "pivot": [-0.453, 2.605, 0.453]},
+      "sac_2": {"parent": "cap", "pivot": [-0.453, 2.605, -0.453]},
+      "sac_3": {"parent": "cap", "pivot": [0.453, 2.605, -0.453]}
+    }
+  }
+]

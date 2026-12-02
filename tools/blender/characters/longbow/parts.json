@@ -1,0 +1,27 @@
+{
+  "name": "longbow",
+  "units": "cm",
+  "axes": "authored upright: origin at the grip, working end +Z; limbs bow toward -Y, string toward +Y",
+  "origin": "grip (centre of the hand hold); the bow spans z -65..65",
+  "grounded": false,
+  "scale_anchor": "130 cm bow for a 120 cm delver (docs/ART.md box 15 x 25 x 130)",
+  "overall_cm": [15, 24.5, 130],
+  "max_tris": 400,
+  "tol_cm": 0.5,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_wood": "#7d6247",
+    "pal_grip": "#4a3a30",
+    "pal_string": "#e2dac4",
+    "pal_trim": "#c9a240"
+  },
+  "parts": [
+    {"name": "bow", "shape": "flat limbs (9 x 5 at the riser, 4 x 2.4 at the tips) curving from the grip (front face y -3) back to the tips at y 18; leather grip wrap z -9..9; gold diamond guard plate 15 wide at z 9..12.5; gold nock caps on the last 7 cm",
+     "size_cm": [15, 24.2, 130.4], "position_cm": [0, 8.7, -65.2], "pivot_cm": [0, 0, 0], "parent": "root",
+     "roles": ["pal_wood", "pal_grip", "pal_trim"], "attaches_to": null},
+    {"name": "string", "shape": "straight 4-sided cord, 1.6 cm, nock to nock (ends buried in the gold caps); origin at the nocking point",
+     "size_cm": [1.6, 1.6, 122], "position_cm": [0, 20.1, -61], "pivot_cm": [0, 20.1, 0], "parent": "bow",
+     "roles": ["pal_string"], "attaches_to": "bow"}
+  ],
+  "sockets": []
+}

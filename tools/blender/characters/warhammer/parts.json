@@ -1,0 +1,28 @@
+{
+  "name": "warhammer",
+  "units": "cm",
+  "axes": "authored upright: origin at the grip (lower hand), head toward +Z, striking faces toward +-X",
+  "origin": "grip (lower hand hold); the hammer spans z -18..102",
+  "grounded": false,
+  "scale_anchor": "120 cm two-handed maul for a 120 cm delver (docs/ART.md box 50 x 30 x 120)",
+  "overall_cm": [50, 30, 120],
+  "spec_note": "head top at z 102 (gold straps), so the hammer spans z -18..102",
+  "max_tris": 400,
+  "tol_cm": 0.5,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_stone": "#7f878a",
+    "pal_wood": "#7d6247",
+    "pal_grip": "#4a3a30",
+    "pal_trim": "#c9a240"
+  },
+  "parts": [
+    {"name": "haft", "shape": "8-sided wooden haft r 3 from the gold pommel knob (r 4.2, z -18..-13) up into the head (z 98); leather wrap r 3.5 over the grip z -12..20 and below the head z 62..72; gold collar r 4.5 at z 72..75",
+     "size_cm": [8.4, 8.4, 116], "position_cm": [0, 0, -18], "pivot_cm": [0, 0, 0], "parent": "root",
+     "roles": ["pal_wood", "pal_grip", "pal_trim"], "attaches_to": null},
+    {"name": "head", "shape": "heavy stone maul head: centre block 26 x 24 x 27 (3 cm chamfers) with two flared striking blocks 12 x 30 x 24 out to x +-25, gold straps where they meet",
+     "size_cm": [50, 30, 27.5], "position_cm": [0, 0, 74.5], "pivot_cm": [0, 0, 75], "parent": "haft",
+     "roles": ["pal_stone", "pal_trim"], "attaches_to": "haft"}
+  ],
+  "sockets": []
+}

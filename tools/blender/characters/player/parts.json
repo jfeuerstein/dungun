@@ -1,0 +1,47 @@
+{
+  "name": "player",
+  "units": "cm",
+  "axes": "x = width (+x is the character's left), y = depth (faces -y), z = up; origin = base centre on the floor",
+  "scale_anchor": "player about 120 cm tall (docs/ART.md); chunky, big hood for a 12 m, 55 degree camera",
+  "overall_cm": [80, 56, 120],
+  "spec_note": "ART.md box is 80 x 60 x 120; depth is 56 so the cape hangs instead of flying out behind",
+  "max_tris": 1800,
+  "tol_cm": 0.6,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_cloth": "#2e5d62",
+    "pal_tunic": "#c8b386",
+    "pal_mask": "#e9e1cb",
+    "pal_trim": "#c9a240",
+    "pal_glove": "#5b4636",
+    "pal_dark": "#2a2630"
+  },
+  "parts": [
+    {"name": "body", "shape": "tunic torso, 12-sided elliptical rings: hem flare 44 x 28 at z 34, belt at z 47-53 (dark band, gold buckle), shoulders 36 x 24, closed at the neck z 78",
+     "size_cm": [44, 29, 44], "position_cm": [0, -0.5, 34], "pivot_cm": [0, 0, 38], "parent": "root",
+     "roles": ["pal_tunic", "pal_dark", "pal_trim"], "attaches_to": ["leg_L", "leg_R"]},
+    {"name": "head", "shape": "pointed hood (12-sided rings, peak leaning back) over the shoulders; a brim tube around the face opening follows the hood surface and frames a faceted bone mask with two dark eye slits",
+     "size_cm": [44, 45.5, 48], "position_cm": [0, -3.25, 72], "pivot_cm": [0, 0, 76], "parent": "body",
+     "roles": ["pal_cloth", "pal_mask", "pal_dark"], "attaches_to": "body"},
+    {"name": "cape", "shape": "short curved cape, 3 cm thick crescent section, from the shoulders (32 wide, tucked under the hood) to a flared hem (46 wide) with a gold hem band and a notched edge",
+     "size_cm": [46, 22, 36], "position_cm": [0, 19, 42], "pivot_cm": [0, 12, 76], "parent": "body",
+     "roles": ["pal_cloth", "pal_trim"], "attaches_to": ["body", "head"]},
+    {"name": "arm_L", "shape": "8-sided sleeve hanging 22 degrees out from the shoulder, chunky chamfered glove fist 12 x 12 x 13 centred on socket_hand_L",
+     "size_cm": [27.4, 17.5, 42.6], "position_cm": [26.3, -1.1, 33.7], "pivot_cm": [21, 0, 70], "parent": "body",
+     "roles": ["pal_tunic", "pal_glove"], "attaches_to": ["body", "head"]},
+    {"name": "arm_R", "shape": "mirror of arm_L",
+     "size_cm": [27.4, 17.5, 42.6], "position_cm": [-26.3, -1.1, 33.7], "pivot_cm": [-21, 0, 70], "parent": "body",
+     "roles": ["pal_tunic", "pal_glove"], "attaches_to": ["body", "head"]},
+    {"name": "leg_L", "shape": "dark trouser column from the hip into a chunky umber wedge boot (toe forward, 16 x 26 x 15, 2.5 cm chamfers) with an octagonal cuff",
+     "size_cm": [16, 26, 42.2], "position_cm": [10, -3, 0], "pivot_cm": [10, 0, 38], "parent": "root",
+     "roles": ["pal_dark", "pal_glove"], "attaches_to": "body"},
+    {"name": "leg_R", "shape": "mirror of leg_L",
+     "size_cm": [16, 26, 42.2], "position_cm": [-10, -3, 0], "pivot_cm": [-10, 0, 38], "parent": "root",
+     "roles": ["pal_dark", "pal_glove"], "attaches_to": "body"}
+  ],
+  "sockets": [
+    {"name": "socket_hand_R", "position_cm": [-31.9, -2.5, 41.4], "parent": "arm_R"},
+    {"name": "socket_hand_L", "position_cm": [31.9, -2.5, 41.4], "parent": "arm_L"},
+    {"name": "socket_back", "position_cm": [0, 21, 62], "parent": "body"}
+  ]
+}

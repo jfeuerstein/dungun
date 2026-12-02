@@ -1,0 +1,23 @@
+{
+  "name": "dagger",
+  "units": "cm",
+  "axes": "authored upright: origin at the grip, blade toward +Z, flat of the blade facing -Y",
+  "origin": "grip (centre of the hand hold); the dagger spans z -10..35",
+  "grounded": false,
+  "scale_anchor": "45 cm long dagger, exaggerated broad leaf blade so it reads at 12 m (docs/ART.md box 8 x 4 x 45)",
+  "overall_cm": [8, 4, 45],
+  "max_tris": 400,
+  "tol_cm": 0.3,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_blade": "#b8c3c6",
+    "pal_grip": "#4a3a30",
+    "pal_trim": "#c9a240"
+  },
+  "parts": [
+    {"name": "dagger", "shape": "gold pommel ball r 2 at z -8; 8-sided leather grip z -7..4; gold crossguard 8 x 4 x 2.6 with raised tips at z 3.6..6.2; broad leaf blade with a diamond section (ridge 1.6 thick), 5.6 wide at the guard, 6 wide at z 13, tip at z 35",
+     "size_cm": [8, 4, 45], "position_cm": [0, 0, -10], "pivot_cm": [0, 0, 0], "parent": "root",
+     "roles": ["pal_blade", "pal_grip", "pal_trim"], "attaches_to": null}
+  ],
+  "sockets": []
+}
