@@ -18,6 +18,7 @@ tuning list: `docs/PLAYTEST.md`.
 | `npm run e2e` | Playwright at 390x844 with touch: plays every route in `tests/e2e/routes/`, fails on a console error or warning, saves `artifacts/screens/*.png` |
 | `npm run e2e:pwa` | The built app installs, works offline and updates through the "new version" ticket |
 | `npm run perf` | Headless Chrome, 4x CPU throttle, autopilot in the busiest fight: frame work, sim step, draw calls, triangles, bundle and dist size vs. `tests/perf/budgets.json` |
+| `npm run balance` | The run bot plays 60 mortal runs per frame (`SEEDS`, `FRAMES` env) and prints where runs end and what hurt; compare before and after a tuning change |
 | `npm run gate` | typecheck, lint, test, build, e2e, e2e:pwa, perf in order, stopping at the first failure. A milestone is done only when this is green |
 
 ## Layout

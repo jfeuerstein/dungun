@@ -1,6 +1,6 @@
 // App icons, drawn procedurally and encoded as PNG by hand (zlib is in Node), so the repo holds no
 // binary icon files. Run before `vite build`: writes public/icon-192.png, icon-512.png,
-// icon-maskable-512.png and apple-touch-icon.png. Deterministic: same bytes on every run.
+// icon-maskable-512.png, apple-touch-icon.png and the iOS launch screens (splash-*.png). Deterministic: same bytes on every run.
 //
 // The mark: the delver's bone-white mask on the dungeon dark, two teal eye slits, a gold brow band,
 // and a hard ink outline, like the game's ink lines.
@@ -204,6 +204,38 @@ export function encodePng(width, height, rgba) {
   ]);
 }
 
+/**
+ * iOS launch screens (apple-touch-startup-image): without them a home-screen launch flashes white.
+ * One per current iPhone screen, portrait, in device pixels, with its CSS size for the media query.
+ */
+export const SPLASHES = [
+  { w: 1170, h: 2532, cssW: 390, cssH: 844 },
+  { w: 1179, h: 2556, cssW: 393, cssH: 852 },
+  { w: 1206, h: 2622, cssW: 402, cssH: 874 },
+  { w: 1260, h: 2736, cssW: 420, cssH: 912 },
+  { w: 1290, h: 2796, cssW: 430, cssH: 932 },
+  { w: 1320, h: 2868, cssW: 440, cssH: 956 },
+].map((s) => ({ ...s, file: `splash-${s.w}x${s.h}.png` }));
+
+/** A launch screen: the dungeon dark with the mask a little above the middle, where the title sits. */
+export function renderSplash(w, h) {
+  const out = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    out[i * 4] = PALETTE.ink[0];
+    out[i * 4 + 1] = PALETTE.ink[1];
+    out[i * 4 + 2] = PALETTE.ink[2];
+    out[i * 4 + 3] = 255;
+  }
+  const size = Math.round(w * 0.34);
+  const icon = renderIcon(size, 'apple');
+  const ox = Math.round((w - size) / 2);
+  const oy = Math.round(h * 0.42 - size / 2);
+  for (let y = 0; y < size; y++) {
+    out.set(icon.subarray(y * size * 4, (y + 1) * size * 4), ((oy + y) * w + ox) * 4);
+  }
+  return out;
+}
+
 /** Render every icon. Returns [{ file, size, kind, png }]. */
 export function makeIcons() {
   return ICONS.map((icon) => ({ ...icon, png: encodePng(icon.size, icon.size, renderIcon(icon.size, icon.kind)) }));
@@ -214,6 +246,7 @@ export function writeIcons(outDir) {
   mkdirSync(outDir, { recursive: true });
   const made = makeIcons();
   for (const icon of made) writeFileSync(join(outDir, icon.file), icon.png);
+  for (const sp of SPLASHES) writeFileSync(join(outDir, sp.file), encodePng(sp.w, sp.h, renderSplash(sp.w, sp.h)));
   return made;
 }
 

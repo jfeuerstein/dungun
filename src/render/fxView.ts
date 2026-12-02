@@ -355,6 +355,13 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
             m.rotation.set(0, yaw, 0);
           }
           tm.bg.scale.set(tg.width, 1, tg.length);
+          if (tg.lane) {
+            // A charge under way: the rest of its path stays marked, without the filling warning.
+            tm.bg.visible = true;
+            tm.fill.visible = tm.edge.visible = false;
+            ti++;
+            continue;
+          }
           // A live beam (Sparkeel fence) is solid and crackles; a warning fills up over its wind-up.
           tm.fill.material = tg.active ? tEdgeMat : tFillMat;
           tm.fill.scale.set(tg.active ? tg.width * (0.8 + 0.4 * Math.sin(time * 50)) : tg.width, 1, tg.active ? tg.length : tg.length * k);

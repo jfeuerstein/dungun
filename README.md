@@ -16,6 +16,7 @@ Screen**. It then runs full screen and works offline.
 - **Attack:** automatic; your weapon decides when (Longbow: stand still; Twin daggers: keep moving;
   Warhammer: stand still and it charges, then slams).
 - **Switch weapon (feel lab):** tap the frame chip at the top; **BUILD** opens the loadout sandbox.
+- **Pause and settings:** the **II** button (shake, flashes, haptics, playing thumb, volumes, sharpness).
 - Desktop: WASD or arrows to move, Space to dodge.
 
 ## Developing
@@ -24,7 +25,10 @@ Screen**. It then runs full screen and works offline.
 npm ci
 npm run dev        # http://localhost:5173/?debug
 npm run gate       # everything a milestone must pass
+npm run balance    # the bot plays many runs and reports where they end and what hurt
 ```
+
+Adding a monster, trophy, quirk, room, frame or relic: `docs/CONTENT.md`.
 
 See `CLAUDE.md` for every command, the layout and the conventions; `docs/PLAN.md` for status.
 

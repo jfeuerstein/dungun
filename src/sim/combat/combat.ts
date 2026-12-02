@@ -57,6 +57,7 @@ function makeProjectile(): Projectile {
     alive: false,
     team: 'player',
     look: 0,
+    by: '',
     x: 0,
     z: 0,
     px: 0,
@@ -153,7 +154,7 @@ export class Combat {
   constructor() {
     for (let i = 0; i < MAX_PROJECTILES; i++) this.projectiles.push(makeProjectile());
     for (let i = 0; i < MAX_TELEGRAPHS; i++) {
-      this.telegraphs.push({ alive: false, shape: 'line', x: 0, z: 0, dx: 0, dz: 1, length: 1, width: 1, time: 1, t: 0, owner: -1, active: false });
+      this.telegraphs.push({ alive: false, shape: 'line', x: 0, z: 0, dx: 0, dz: 1, length: 1, width: 1, time: 1, t: 0, owner: -1, active: false, lane: false, seq: 0 });
     }
     for (let i = 0; i < MAX_ZONES; i++) {
       this.zones.push({ alive: false, kind: 'goo', x0: 0, z0: 0, x1: 0, z1: 0, width: 1, time: 1, t: 0, slow: 0, dps: 0, charged: 0 });
@@ -417,6 +418,7 @@ export class Combat {
     p.accelerate = false;
     p.color = BONE;
     p.webs = false;
+    p.by = '';
     this.liveProjectiles++;
     return p;
   }
@@ -449,10 +451,12 @@ export class Combat {
     return p;
   }
 
-  spawnEnemyShot(look: number, x: number, z: number, dx: number, dz: number, speed: number, radius: number, damage: number, range: number): Projectile | null {
+  spawnEnemyShot(by: string, look: number, x: number, z: number, dx: number, dz: number, speed: number, radius: number, damage: number, range: number): Projectile | null {
     const p = this.takeProjectile();
     if (!p) return null;
-    return this.initProjectile(p, 'enemy', look, x, z, dx, dz, speed, radius, damage, range, 0);
+    this.initProjectile(p, 'enemy', look, x, z, dx, dz, speed, radius, damage, range, 0);
+    p.by = by;
+    return p;
   }
 
   private killProjectile(p: Projectile): void {
@@ -461,7 +465,7 @@ export class Combat {
     this.liveProjectiles--;
   }
 
-  addTelegraph(owner: number, shape: 'line' | 'circle', x: number, z: number, dx: number, dz: number, length: number, width: number, time: number, active = false): void {
+  addTelegraph(owner: number, shape: 'line' | 'circle', x: number, z: number, dx: number, dz: number, length: number, width: number, time: number, active = false, seq = 0): void {
     for (const t of this.telegraphs) {
       if (t.alive) continue;
       t.alive = true;
@@ -476,12 +480,31 @@ export class Combat {
       t.time = time;
       t.t = 0;
       t.active = active;
+      t.lane = false;
+      t.seq = seq;
       return;
     }
   }
 
   clearTelegraphs(owner: number): void {
     for (const t of this.telegraphs) if (t.alive && t.owner === owner) t.alive = false;
+  }
+
+  /** A charge begins: its warnings become lanes that stay up while it runs (`time` s at most). */
+  telegraphsToLanes(owner: number, time: number): void {
+    for (const t of this.telegraphs) {
+      if (!t.alive || t.owner !== owner) continue;
+      t.lane = true;
+      t.t = 0;
+      t.time = time;
+    }
+  }
+
+  /** The charger left its current lane (it bounced): drop that lane. */
+  dropFirstLane(owner: number): void {
+    let first: Telegraph | null = null;
+    for (const t of this.telegraphs) if (t.alive && t.lane && t.owner === owner && (first === null || t.seq < first.seq)) first = t;
+    if (first) first.alive = false;
   }
 
   addZone(kind: ZoneKind, x0: number, z0: number, x1: number, z1: number, width: number, time: number, slow: number, dps: number): Zone | null {
@@ -648,12 +671,12 @@ export class Combat {
     }
     if (e.mutation === 'boomtoad' && def.deathBurst === undefined) {
       this.addTelegraph(-e.id, 'circle', e.x, e.z, 0, 0, 1.8, 1.8, 0.55);
-      this.fuses.push({ x: e.x, z: e.z, t: 0.55, radius: 1.8, owner: -e.id });
+      this.fuses.push({ x: e.x, z: e.z, t: 0.55, radius: 1.8, owner: -e.id, by: e.kind });
     }
     if (def.deathBurst !== undefined) {
       // A fuse, shown as a circle, then the burst (it can catch you, and other monsters).
       this.addTelegraph(-e.id, 'circle', e.x, e.z, 0, 0, def.reach, def.reach, def.deathBurst);
-      this.fuses.push({ x: e.x, z: e.z, t: def.deathBurst, radius: def.reach, owner: -e.id });
+      this.fuses.push({ x: e.x, z: e.z, t: def.deathBurst, radius: def.reach, owner: -e.id, by: e.kind });
     }
     // Quirks on kills.
     if (this.quirk('splintering') > 0) {
@@ -704,7 +727,7 @@ export class Combat {
           for (const t of this.telegraphs) {
             if (!t.alive || t.owner !== -e.id - 100000) continue;
             h.events.push({ type: 'zap', x0: t.x - 1.6, z0: t.z, x1: t.x + 1.6, z1: t.z });
-            if (this.pointHitsPlayer(h, t.x, t.z, t.length)) this.hurtPlayer(h, 1, t.x, t.z);
+            if (this.pointHitsPlayer(h, t.x, t.z, t.length)) this.hurtPlayer(h, 1, t.x, t.z, e.kind);
             t.alive = false;
           }
         }
@@ -716,20 +739,20 @@ export class Combat {
   }
 
   /** Pending bursts (Boomtoad fuses). */
-  private fuses: { x: number; z: number; t: number; radius: number; owner: number }[] = [];
+  private fuses: { x: number; z: number; t: number; radius: number; owner: number; by: string }[] = [];
 
   /** A Boomtoad's own burst at the end of its wind-up: it dies in it. */
   detonate(h: CombatHost, e: Enemy, def: MonsterDef): void {
-    this.enemyBurst(h, e.x, e.z, def.reach, def.damage);
+    this.enemyBurst(h, e.x, e.z, def.reach, def.damage, e.kind);
     e.hp = 0;
     this.kill(h, e);
     this.clearTelegraphs(-e.id);
     this.fuses = this.fuses.filter((f) => f.owner !== -e.id);
   }
 
-  enemyBurst(h: CombatHost, x: number, z: number, radius: number, damage: number): void {
+  enemyBurst(h: CombatHost, x: number, z: number, radius: number, damage: number, by: string): void {
     h.events.push({ type: 'shockwave', x, z, radius, color: 0xff5a26, enemy: true });
-    if (this.pointHitsPlayer(h, x, z, radius)) this.hurtPlayer(h, damage, x, z);
+    if (this.pointHitsPlayer(h, x, z, radius)) this.hurtPlayer(h, damage, x, z, by);
     // Other monsters caught in it take a beating too.
     for (const o of this.enemies) {
       if (!this.hittable(o) || o.dummy) continue;
@@ -739,7 +762,11 @@ export class Combat {
     }
   }
 
-  hurtPlayer(host: CombatHost, amount: number, fromX: number, fromZ: number): boolean {
+  /** Monster kind behind the last hit the player took. */
+  lastHurtBy = '';
+
+  /** `by`: the monster kind that dealt it ('' if none), for the death summary. */
+  hurtPlayer(host: CombatHost, amount: number, fromX: number, fromZ: number, by = ''): boolean {
     const p = host.player;
     if (p.iframes > 0 || p.downT > 0 || p.hp <= 0 || p.phaseT > 0) return false;
     // Glass Idol: you take double damage.
@@ -758,7 +785,8 @@ export class Combat {
     p.kx += dx * feel.HURT_KNOCKBACK;
     p.kz += dz * feel.HURT_KNOCKBACK;
     this.addHitStop(feel.HURT_HITSTOP_MS);
-    host.events.push({ type: 'hurt', x: p.x, z: p.z, hp: p.hp });
+    this.lastHurtBy = by;
+    host.events.push({ type: 'hurt', x: p.x, z: p.z, hp: p.hp, by });
     this.run('hurt', (fn, comp) => fn(this, host, comp, fromX, fromZ));
     if (p.hp <= 0) {
       p.downT = feel.RESPAWN_TIME;
@@ -775,7 +803,7 @@ export class Combat {
     const dz = p.z - e.z;
     const r = e.radius + feel.PLAYER_RADIUS + 0.05;
     if (dx * dx + dz * dz < r * r) {
-      this.hurtPlayer(h, def.damage, e.x, e.z);
+      this.hurtPlayer(h, def.damage, e.x, e.z, e.kind);
       return;
     }
     for (const d of this.decoys) {
@@ -1153,7 +1181,7 @@ export class Combat {
       if (f.t > 0) continue;
       this.fuses.splice(i, 1);
       this.clearTelegraphs(f.owner);
-      this.enemyBurst(host, f.x, f.z, f.radius, 1);
+      this.enemyBurst(host, f.x, f.z, f.radius, 1, f.by);
     }
     // Drop corpses whose death has played out.
     for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive && list[i].deadT > CORPSE_TIME) list.splice(i, 1);
@@ -1258,7 +1286,7 @@ export class Combat {
             continue;
           }
           // A dodge's i-frames let the shot fly through you.
-          if (this.hurtPlayer(host, pr.damage, pr.px, pr.pz)) {
+          if (this.hurtPlayer(host, pr.damage, pr.px, pr.pz, pr.by)) {
             this.endShot(host, pr, false);
             continue;
           }
@@ -1337,7 +1365,7 @@ export class Combat {
       if (!t.alive) continue;
       t.t += DT;
       if (t.active && this.segmentHitsPlayer(host, t.x, t.z, t.x + t.dx * t.length, t.z + t.dz * t.length, t.width / 2)) {
-        this.hurtPlayer(host, 1, t.x + t.dx * t.length * 0.5, t.z + t.dz * t.length * 0.5);
+        this.hurtPlayer(host, 1, t.x + t.dx * t.length * 0.5, t.z + t.dz * t.length * 0.5, this.byId(t.owner)?.kind ?? '');
       }
       if (t.t > t.time + 0.05) t.alive = false;
     }

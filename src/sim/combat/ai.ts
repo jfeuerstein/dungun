@@ -147,15 +147,17 @@ export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): 
     case 'windup':
       e.t -= DT;
       if (e.t <= 0) {
-        c.clearTelegraphs(e.id);
+        // A charge keeps its path up as lanes while it runs; every other warning goes.
+        if (def.archetype === 'charger') c.telegraphsToLanes(e.id, def.attackTime);
+        else c.clearTelegraphs(e.id);
         e.state = 'attack';
         e.t = def.attackTime;
         h.events.push({ type: 'enemyAttack', enemy: e.id, kind: e.kind, x: e.x, z: e.z });
         if (def.archetype === 'spitter') {
-          const pr = c.spawnEnemyShot(PROJ_LOOK.spit, e.x + e.ax * 0.5, e.z + e.az * 0.5, e.ax, e.az, def.attackSpeed, 0.22, def.damage, 16);
+          const pr = c.spawnEnemyShot(e.kind, PROJ_LOOK.spit, e.x + e.ax * 0.5, e.z + e.az * 0.5, e.ax, e.az, def.attackSpeed, 0.22, def.damage, 16);
           if (pr) pr.webs = true;
         } else if (def.archetype === 'phaser') {
-          const pr = c.spawnEnemyShot(PROJ_LOOK.orb, e.x + e.ax * 0.4, e.z + e.az * 0.4, e.ax, e.az, def.attackSpeed, 0.26, def.damage, 14);
+          const pr = c.spawnEnemyShot(e.kind, PROJ_LOOK.orb, e.x + e.ax * 0.4, e.z + e.az * 0.4, e.ax, e.az, def.attackSpeed, 0.26, def.damage, 14);
           if (pr) pr.passWalls = true;
         } else if (def.archetype === 'zapper' && e.partner >= 0) {
           // The fence: the pair's initiator raises the beam between them.
@@ -165,7 +167,7 @@ export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): 
           const x1 = e.ox + e.ax * def.reach;
           const z1 = e.oz + e.az * def.reach;
           h.events.push({ type: 'zap', x0: e.x, z0: e.z, x1, z1 });
-          if (c.segmentHitsPlayer(h, e.x, e.z, x1, z1, 0.3)) c.hurtPlayer(h, def.damage, e.x, e.z);
+          if (c.segmentHitsPlayer(h, e.x, e.z, x1, z1, 0.3)) c.hurtPlayer(h, def.damage, e.x, e.z, e.kind);
           e.t = 0.15;
         } else if (def.archetype === 'bomber') {
           c.detonate(h, e, def);
@@ -190,6 +192,7 @@ export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): 
           c.clearTelegraphs(e.id);
           e.partner = -1;
         }
+        if (def.archetype === 'charger') c.clearTelegraphs(e.id);
         e.state = 'recover';
         e.t = def.recover;
       }
@@ -256,6 +259,7 @@ export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): 
     if (hit && e.state === 'attack' && def.archetype === 'charger' && e.bounces > 0) {
       // Shellback: off the wall it goes, along the path it showed.
       e.bounces--;
+      c.dropFirstLane(e.id);
       if (Math.abs(_pos.x - nx) > 1e-6) e.ax = -e.ax;
       if (Math.abs(_pos.z - nz) > 1e-6) e.az = -e.az;
       h.events.push({ type: 'bounce', x: _pos.x, z: _pos.z });
@@ -292,7 +296,7 @@ function beginCharge(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef, ux: nu
   e.bounces = 2;
   bouncePath(h.room, e.x, e.z, ux, uz, def.attackSpeed * def.attackTime, e.radius, 2, _path);
   for (let i = 0; i < _path.length; i += 5) {
-    c.addTelegraph(e.id, 'line', _path[i], _path[i + 1], _path[i + 2], _path[i + 3], _path[i + 4], e.radius * 2 + 0.1, def.windup);
+    c.addTelegraph(e.id, 'line', _path[i], _path[i + 1], _path[i + 2], _path[i + 3], _path[i + 4], e.radius * 2 + 0.1, def.windup, false, i / 5);
   }
   h.events.push({ type: 'telegraph', enemy: e.id, kind: e.kind });
 }
@@ -422,12 +426,12 @@ function stepBoss(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): void {
       for (const t of c.telegraphs) {
         if (!t.alive || t.owner !== e.id) continue;
         if (e.ax === 0) {
-          c.enemyBurst(h, t.x, t.z, t.length, def.damage);
+          c.enemyBurst(h, t.x, t.z, t.length, def.damage, e.kind);
           c.addZone('enemyWeb', t.x, t.z, t.x, t.z, t.length * 2, 2.5, 0.35, 0);
         } else if (e.ax === 1) {
-          c.spawnEnemyShot(PROJ_LOOK.orb, e.x + t.dx * e.radius, e.z + t.dz * e.radius, t.dx, t.dz, def.attackSpeed, 0.3, def.damage, 14);
+          c.spawnEnemyShot(e.kind, PROJ_LOOK.orb, e.x + t.dx * e.radius, e.z + t.dz * e.radius, t.dx, t.dz, def.attackSpeed, 0.3, def.damage, 14);
         } else if (e.ax === 2) {
-          c.enemyBurst(h, t.x, t.z, t.length, def.damage);
+          c.enemyBurst(h, t.x, t.z, t.length, def.damage, e.kind);
         } else {
           const g = c.spawnEnemy('gloopling', t.x, t.z, 1);
           g.spawnT = 0.4;

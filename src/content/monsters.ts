@@ -108,7 +108,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     radius: 0.5,
     speed: 1.2,
     windup: 0.75,
-    attackTime: 1.2,
+    attackTime: 1.0,
     recover: 0.9,
     cooldown: 2.4,
     attackSpeed: 10,
@@ -150,7 +150,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     reach: 2.1,
     damage: 1,
     trophy: 'boomtoad',
-    deathBurst: 0.5,
+    deathBurst: 0.65,
   },
   sparkeel: {
     id: 'sparkeel',

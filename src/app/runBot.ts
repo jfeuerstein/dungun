@@ -100,28 +100,37 @@ export class RunBot {
       }
     };
 
-    // Danger first: a telegraph about to land on us, or an enemy shot about to hit.
-    if (p.dodgeCd <= 0) {
-      for (const tg of c.telegraphs) {
-        if (!tg.alive || tg.t < tg.time * 0.55) continue;
-        const inside =
-          tg.shape === 'circle'
-            ? Math.sqrt((p.x - tg.x) * (p.x - tg.x) + (p.z - tg.z) * (p.z - tg.z)) < tg.length + feel.PLAYER_RADIUS
-            : segDist(p.x, p.z, tg.x, tg.z, tg.x + tg.dx * tg.length, tg.z + tg.dz * tg.length) < tg.width / 2 + feel.PLAYER_RADIUS + 0.2;
-        if (!inside) continue;
-        // Out sideways (lines) or away from the centre (circles), toward the middle of the room.
-        let ux = tg.shape === 'circle' ? p.x - tg.x : -tg.dz;
-        let uz = tg.shape === 'circle' ? p.z - tg.z : tg.dx;
-        if (tg.shape !== 'circle' && ux * -p.x + uz * -p.z < 0) {
-          ux = -ux;
-          uz = -uz;
-        }
-        const l = Math.sqrt(ux * ux + uz * uz) || 1;
+    // Danger first: a telegraph about to land on us (or a charge's lane), or an enemy shot about to hit.
+    for (const tg of c.telegraphs) {
+      if (!tg.alive || tg.active) continue;
+      const inside =
+        tg.shape === 'circle'
+          ? Math.sqrt((p.x - tg.x) * (p.x - tg.x) + (p.z - tg.z) * (p.z - tg.z)) < tg.length + feel.PLAYER_RADIUS
+          : segDist(p.x, p.z, tg.x, tg.z, tg.x + tg.dx * tg.length, tg.z + tg.dz * tg.length) < tg.width / 2 + feel.PLAYER_RADIUS + 0.2;
+      if (!inside) continue;
+      // Out sideways (lines) or away from the centre (circles), toward the middle of the room.
+      let ux = tg.shape === 'circle' ? p.x - tg.x : -tg.dz;
+      let uz = tg.shape === 'circle' ? p.z - tg.z : tg.dx;
+      if (tg.shape !== 'circle' && ux * -p.x + uz * -p.z < 0) {
+        ux = -ux;
+        uz = -uz;
+      }
+      const l = Math.sqrt(ux * ux + uz * uz) || 1;
+      if (p.dodgeCd <= 0 && (tg.lane || tg.t >= tg.time * 0.55)) {
         out.dodge = true;
         out.dodgeX = ux / l;
         out.dodgeZ = uz / l;
         return out;
       }
+      // No dodge to spend: walk out of bursts. Lines are left to the dodge (a warning aims at you and
+      // re-aims if you step early; walking across a charge's lanes tends to meet the charger).
+      if (p.dodgeCd > 0 && tg.shape === 'circle') {
+        out.moveX = ux / l;
+        out.moveZ = uz / l;
+        return out;
+      }
+    }
+    if (p.dodgeCd <= 0) {
       for (const pr of c.projectiles) {
         if (!pr.alive || pr.team !== 'enemy') continue;
         const dx = p.x - pr.x;

@@ -166,7 +166,7 @@ describe('armor trophies', () => {
     const s = sim({ armor: item('shellback') });
     const target = foe(s, s.player.x, s.player.z - 8);
     steps(s, 30);
-    s.combat.spawnEnemyShot(PROJ_LOOK.spit, s.player.x, s.player.z - 2, 0, 1, 7, 0.22, 1, 10);
+    s.combat.spawnEnemyShot('stringer', PROJ_LOOK.spit, s.player.x, s.player.z - 2, 0, 1, 7, 0.22, 1, 10);
     const ev = steps(s, 60);
     expect(types(ev)).toContain('reflect');
     expect(s.player.hp).toBe(s.player.maxHp);

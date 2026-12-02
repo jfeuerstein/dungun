@@ -40,6 +40,8 @@ export interface Projectile {
   team: Team;
   /** Visual kind, for the renderer (arrow, spit, shard...). */
   look: number;
+  /** For enemy shots: the monster kind that fired it (what the death summary names). */
+  by: string;
   x: number;
   z: number;
   px: number;
@@ -157,6 +159,13 @@ export interface Telegraph {
   owner: number;
   /** A live beam rather than a warning: hurts while it lasts (Sparkeel fence). */
   active: boolean;
+  /**
+   * A lane: the rest of a charge's path, shown while the charge runs (Shellback). It does not hurt;
+   * the charger does. Each lane goes when the charger leaves it.
+   */
+  lane: boolean;
+  /** Order along its owner's path (lanes leave in this order). */
+  seq: number;
 }
 
 export type ZoneKind = 'goo' | 'web' | 'shock' | 'enemyWeb';

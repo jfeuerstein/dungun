@@ -18,7 +18,8 @@
     "e2e": "node tests/e2e/run.mjs",
     "e2e:pwa": "node tests/e2e/pwa.mjs",
     "perf": "node tests/perf/run.mjs",
-    "gate": "node scripts/gate.mjs"
+    "gate": "node scripts/gate.mjs",
+    "balance": "vitest run --config tests/balance/vitest.config.ts"
   },
   "dependencies": {
     "three": "0.187.0"

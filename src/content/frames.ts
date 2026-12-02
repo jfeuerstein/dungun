@@ -36,7 +36,7 @@ export const FRAMES: Record<string, FrameDef> = {
     rule: 'still',
     interval: 0.5,
     range: 14,
-    damage: 10,
+    damage: 13,
     firstDelay: 0.08,
     projectile: { speed: 22, radius: 0.16, range: 15 },
     targeting: 'nearest',

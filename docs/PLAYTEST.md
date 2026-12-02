@@ -124,3 +124,19 @@ The Queen drops a relic you do not own yet.
    shatter; you take double damage): do they break the game in a fun way?
 6. **Saves.** Close the app fully and reopen: is everything still there? BACK UP SAVE copies a code;
    RESTORE SAVE takes it back.
+
+## M5 — Polish
+
+Settings live behind the pause button (II, top right; top left for a left thumb) and in the camp.
+
+1. **Comfort.** Do the shake and flash sliders do what they say at every setting? Is 0 calm enough?
+2. **Playing thumb.** With LEFT: is the pause button easy to reach? Anything else on the wrong side?
+3. **Pause.** Does the game pause itself when you switch apps or lock the phone, and resume cleanly?
+4. **Sharpness and heat.** After 15 minutes on SHARP with automatic quality on: is the phone hot? Did it
+   step down by itself (Settings shows the current choice)? Is BALANCED noticeably softer?
+5. **Install.** Fresh install from Safari (Share → Add to Home Screen): dark launch screen with the
+   mask, no white flash? Offline: airplane mode, open from the home screen, play a run.
+6. **Balance (DECISIONS 39).** Does a stratum feel beatable within a few runs with each frame? Does the
+   heart mended on the stairs feel right, or too generous? Is the Shellback fair now that its path stays
+   marked during the charge? Can you walk out of a Boomtoad's death burst? Does the warhammer keep up?
+7. **The death summary.** Does "Felled by ..." match what you think killed you?

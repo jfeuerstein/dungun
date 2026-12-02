@@ -63,7 +63,7 @@ export type SimEvent =
   | { type: 'enemyAttack'; enemy: number; kind: string; x: number; z: number }
   | { type: 'stagger'; enemy: number }
   /** The player was hit, knocked out, got back up. */
-  | { type: 'hurt'; x: number; z: number; hp: number }
+  | { type: 'hurt'; x: number; z: number; hp: number; by: string }
   | { type: 'down'; x: number; z: number }
   | { type: 'up'; x: number; z: number }
   | { type: 'wave'; n: number }

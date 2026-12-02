@@ -120,3 +120,24 @@ last. Entries are tagged with the milestone they were made in.
 38. *[M4]* **Monsters steer round props.** A Gloop could wedge itself in a corner pocket behind a prop,
     out of the bow's line of fire, and a fight could never end. A blocked monster now tries sliding 60°
     either way.
+39. *[M5]* **Balance pass from the bot sweep** (`npm run balance`: the run bot plays 60 mortal runs per
+    frame and reports where they end and what hurt). Before → after, Queen beaten per 60 runs:
+    longbow 1 → 4, daggers 20 → 30, warhammer 2 → 3; median floor reached 4/5/4 → 5/6/4. Changes:
+    - Taking the stairs mends one heart (the doc heals between floors; we keep two full-heal campfires
+      and add this small mend so a bad floor 2 does not end the run on floor 3).
+    - Longbow damage 10 → 13: it was the weakest frame on paper (20 single-target damage a second, and
+      only while still, against the daggers' 37 multi-target while moving).
+    - Shellback charge 1.2 s → 1.0 s (12 m of path → 10 m), and its path stays marked while the charge
+      runs, each lane fading as the shell leaves it. It caused the most hits for every frame: the
+      second bounce came back across the room unmarked.
+    - Boomtoad death fuse 0.5 s → 0.65 s, so walking out of the burst is possible, not just dodging.
+    The bot is a stand-in for a player (it dodges telegraphs late and never positions cleverly), so these
+    are starting points for the thumb test, not verdicts. The warhammer still struggles in the sweep
+    (Stringers kite it); left for the playtest to judge.
+40. *[M5]* **The run summary names what felled you** ("Felled by a Shellback"): every hit on the player
+    carries the monster that dealt it, which also makes the balance sweep's attribution exact.
+41. *[M5]* **Handedness** is a playing-thumb setting that mirrors the HUD (pause on the thumb's side) and
+    sheet headers; the stick is anywhere-on-screen already, so it needs no mirroring.
+42. *[M5]* **Launch screens:** iOS shows a white flash at launch from the home screen unless it has an
+    `apple-touch-startup-image` for that exact screen; the icon script now also draws one per current
+    iPhone size (six, about 22 kB each).

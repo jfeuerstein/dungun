@@ -13,3 +13,12 @@ export function renderIcon(size: number, kind: IconKind): Uint8Array;
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array;
 export function makeIcons(): Array<IconSpec & { png: Uint8Array }>;
 export function writeIcons(outDir: string): Array<IconSpec & { png: Uint8Array }>;
+export interface SplashSpec {
+  w: number;
+  h: number;
+  cssW: number;
+  cssH: number;
+  file: string;
+}
+export const SPLASHES: SplashSpec[];
+export function renderSplash(w: number, h: number): Uint8Array;

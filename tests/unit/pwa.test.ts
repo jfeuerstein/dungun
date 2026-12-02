@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ICONS, MASKABLE_SAFE_RADIUS, PALETTE, makeIcons } from '../../scripts/make-icons.mjs';
+import { ICONS, MASKABLE_SAFE_RADIUS, PALETTE, SPLASHES, makeIcons, renderSplash } from '../../scripts/make-icons.mjs';
 import { CACHE_PREFIX, buildServiceWorker, writeServiceWorker } from '../../scripts/make-sw.mjs';
 import { shouldRegisterSw } from '../../src/app/pwa';
 import { rotateShown } from '../../src/ui/rotate';
@@ -94,10 +94,35 @@ describe('web app manifest', () => {
     expect(html).toMatch(/rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
     expect(ICONS.some((i) => i.file === 'apple-touch-icon.png' && i.size === 180)).toBe(true);
   });
+
+  it('gives every current iPhone screen a launch image instead of a white flash', () => {
+    const html = fs.readFileSync(INDEX_URL, 'utf8');
+    const tags = [...html.matchAll(/rel="apple-touch-startup-image" media="([^"]+)" href="\.\/([^"]+)"/g)];
+    expect(tags.length).toBe(SPLASHES.length);
+    for (const sp of SPLASHES) {
+      const tag = tags.find((t) => t[2] === sp.file);
+      expect(tag, sp.file).toBeDefined();
+      expect(tag?.[1]).toContain(`(device-width: ${sp.cssW}px) and (device-height: ${sp.cssH}px)`);
+      expect(sp.w).toBe(sp.cssW * 3);
+      expect(sp.h).toBe(sp.cssH * 3);
+    }
+    // iPhone 15/16/17 class (393x852, 402x874, 440x956) are covered.
+    for (const w of [393, 402, 440]) expect(SPLASHES.some((sp) => sp.cssW === w)).toBe(true);
+  });
 });
 
 describe('icon script', () => {
   const first = makeIcons();
+
+  it('draws launch screens dark at the edges with the mark in the middle', () => {
+    const sp = SPLASHES[0];
+    const px = renderSplash(sp.w, sp.h);
+    const at = (x: number, y: number): number[] => Array.from(px.subarray((y * sp.w + x) * 4, (y * sp.w + x) * 4 + 4));
+    expect(at(4, 4)).toEqual([...PALETTE.ink, 255]);
+    expect(at(sp.w - 4, sp.h - 4)).toEqual([...PALETTE.ink, 255]);
+    const mid = at(Math.round(sp.w / 2 - sp.w * 0.06), Math.round(sp.h * 0.42 + sp.w * 0.04));
+    expect(mid[0]).toBeGreaterThan(150);
+  });
   const decoded = first.map((i) => ({ ...i, img: png.decodePng(i.png) }));
 
   it('makes valid PNGs of the declared sizes', () => {

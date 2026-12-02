@@ -109,13 +109,23 @@ describe('run structure', () => {
     r.satchel[0] = item('wisp');
     for (let i = 0; i < 10; i++) {
       s.player.iframes = 0;
-      s.combat.hurtPlayer(s, 1, s.player.x, s.player.z - 1);
+      s.combat.hurtPlayer(s, 1, s.player.x, s.player.z - 1, 'shellback');
     }
     // The hit-stop of the last hit and the fall play out first.
     for (let i = 0; i < 120; i++) s.step(emptyInput());
     expect(r.phase).toBe('over');
     expect(r.result?.result).toBe('died');
     expect(r.result?.banked.map((x) => x.trophy)).toEqual(['gloop']);
+    // The summary can say what did it.
+    expect(r.result?.felledBy).toBe('shellback');
+  });
+
+  it('every hit a monster lands says which monster it was', () => {
+    const s = runSim(3);
+    const ev = play(s, new RunBot(), 60 * 240, (x) => x.run?.phase === 'over');
+    const hurts = ev.filter((e): e is Extract<SimEvent, { type: 'hurt' }> => e.type === 'hurt');
+    expect(hurts.length).toBeGreaterThan(0);
+    for (const h of hurts) expect(h.by, 'a hit with no monster named').not.toBe('');
   });
 });
 

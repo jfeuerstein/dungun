@@ -218,12 +218,14 @@ Procedure in `docs/PLAYTEST.md` (M2).
 
 ### M5 — Polish and v1.0 `[ ]`
 
-- [ ] Settings: shake and flash sliders, volumes, quality, handedness
-- [ ] Real-device performance pass and adaptive quality; audio mix pass
-- [ ] Balance pass from bots and playtest notes; onboarding fixes
-- [ ] Icon, splash, install hint; offline and update flow verified on device
-- [ ] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone
-- [ ] Tag `v1.0`
+- [x] Settings: shake and flash sliders, volumes, quality, handedness (pause sheet, auto-pause when hidden)
+- [ ] Real-device performance pass (owner, on the phone) and adaptive quality (done: steps the render
+      scale down after sustained long frames); audio mix pass
+- [x] Balance pass from bots (`npm run balance`, DECISIONS 39); playtest notes still to come
+- [x] Icon, launch screens, install hint; offline and update flow verified in CI (`e2e:pwa`), on device by the owner
+- [x] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone (`tests/sim/content.test.ts`)
+- [ ] Camp scene: the stations as Blender models (in progress)
+- [ ] Tag `v1.0` (after the owner signs off the four gates)
 
 **Exit:** all four gates signed off by the owner on the phone; gate green; nothing on the playtest
 list marked blocking.

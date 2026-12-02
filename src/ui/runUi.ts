@@ -10,6 +10,7 @@
  * - Summary: the run's end, what came home.
  */
 import { FRAMES } from '../content/frames';
+import { MONSTERS } from '../content/monsters';
 import { QUIRKS } from '../content/quirks';
 import { QUALITIES, TROPHIES, type Slot } from '../content/trophies';
 import type { Loadout, TrophyItem } from '../sim/combat/loadout';
@@ -308,6 +309,8 @@ export class Summary {
     const b = this.body;
     b.replaceChildren();
     b.append(el('div', 'hd-title small', r.result === 'surfaced' ? 'SURFACED' : 'FALLEN'));
+    const killer = MONSTERS[r.felledBy];
+    if (killer) b.append(el('div', 'hd-hint', `Felled by ${killer.archetype === 'boss' ? 'the' : /^[AEIOU]/.test(killer.name) ? 'an' : 'a'} ${killer.name}`));
     const mins = Math.floor(r.time / 60);
     const secs = Math.floor(r.time % 60);
     b.append(el('div', 'hd-sub', `Stratum ${r.stratum}, floor ${Math.min(r.floor, 6)} · ${r.kills} kills · ${mins}:${String(secs).padStart(2, '0')} · ${FRAMES[frame]?.name ?? frame}`));

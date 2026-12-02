@@ -63,6 +63,8 @@ export interface RunResult {
   socketed: { key: SocketKey; item: TrophyItem }[];
   relicsFound: string[];
   discoveries: RunDiscoveries;
+  /** Monster kind that dealt the last blow ('' when surfaced or abandoned). */
+  felledBy: string;
 }
 
 export interface RunOptions {
@@ -88,6 +90,8 @@ const FLOOR_POOLS: readonly (readonly string[])[] = [
 /** Enemies per wave by floor, and waves per room. */
 const WAVE_SIZE = [3, 4, 4, 5, 6];
 const WAVES = [1, 1, 2, 2, 2];
+/** Hearts mended by taking the stairs to the next floor. */
+export const STAIRS_HEAL = 1;
 const DROP_CHANCE = 0.05;
 const DROP_PER_FLOOR = 0.01;
 /** A drop is guaranteed after this many kills without one. */
@@ -283,6 +287,12 @@ export class Run {
       this.floor++;
       this.planFloor();
       sim.events.push({ type: 'floor', stratum: this.stratum, floor: this.floor });
+      // Taking the stairs mends a little (campfires mend fully).
+      const p = sim.player;
+      if (STAIRS_HEAL > 0 && p.hp > 0 && p.hp < p.maxHp) {
+        p.hp = Math.min(p.maxHp, p.hp + STAIRS_HEAL);
+        sim.events.push({ type: 'heal', x: p.x, z: p.z, hp: p.hp });
+      }
     }
     this.enter(sim);
   }
@@ -536,6 +546,7 @@ export class Run {
       socketed: socketedKeyed,
       relicsFound: [...this.relicsFound],
       discoveries: this.found,
+      felledBy: result === 'died' && sim.player.hp <= 0 ? sim.combat.lastHurtBy : '',
     };
     this.phase = 'over';
     sim.events.push({ type: 'runOver', result });
