@@ -1,0 +1,10 @@
+{
+  "drawCalls": 140,
+  "triangles": 200000,
+  "workMeanMs": 12,
+  "workP95Ms": 20,
+  "stepMeanMs": 1.0,
+  "stepP95Ms": 3.0,
+  "bundleGzipKb": 400,
+  "distMb": 14
+}
