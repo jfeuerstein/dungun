@@ -82,6 +82,7 @@ def parse():
     ap.add_argument("--yaw")
     ap.add_argument("--decode", choices=("auto", "always", "never"), default="auto")
     ap.add_argument("--colour-from")
+    ap.add_argument("--fuse", choices=("auto", "always", "never"), default="auto")
     ap.add_argument("--install", action="store_true")
     return ap.parse_args(bk.args())
 
@@ -173,6 +174,116 @@ def clean_input(ob, merge_rel, min_tris):
     tl.log("input: %d triangles after weld/triangulate%s, %d open edge(s)"
            % (len(me.polygons), (", subdivided %dx" % rounds) if rounds else "", holes))
     return info
+
+
+def needs_fuse(ob):
+    """How clean the input surface is: shells, non-manifold and open edges. Smart Mesh models are built
+    from many separate, overlapping, open pieces (knuckles, belt, boots), which the part split and capping
+    cannot handle; separate closed shells are fine."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    nonman = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+    holes = sum(1 for e in bm.edges if e.is_boundary)
+    bm.faces.ensure_lookup_table()
+    seen = np.zeros(len(bm.faces), bool)
+    shells = 0
+    for f in bm.faces:
+        if seen[f.index]:
+            continue
+        shells += 1
+        stack = [f]
+        seen[f.index] = True
+        while stack:
+            g = stack.pop()
+            for e in g.edges:
+                for h in e.link_faces:
+                    if not seen[h.index]:
+                        seen[h.index] = True
+                        stack.append(h)
+    edges = len(bm.edges)
+    bm.free()
+    return {"shells": shells, "nonmanifold_edges": nonman, "open_edges": holes, "edges": edges}
+
+
+def fuse(ob, voxel_rel):
+    """A copy of the input as one closed surface: a voxel remesh (voxel_rel x the model size) merges the
+    overlapping shells and closes the gaps. It has no UVs; colours are read back from the original
+    (colours_by_projection)."""
+    fob = ob.copy()
+    fob.data = ob.data.copy()
+    fob.name = "tripo_fused"
+    bpy.context.scene.collection.objects.link(fob)
+    size = max(fob.dimensions)
+    m = fob.modifiers.new("fuse", "REMESH")
+    m.mode = "VOXEL"
+    m.voxel_size = voxel_rel * size
+    m.use_smooth_shade = False
+    deps = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(fob.evaluated_get(deps), depsgraph=deps)
+    fob.modifiers.clear()
+    old = fob.data
+    fob.data = me
+    bpy.data.meshes.remove(old)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return fob
+
+
+def colours_by_projection(src_ob, sd, d, nsamples):
+    """sRGB colour of each face of d at nsamples barycentric points, read from the original mesh at the
+    nearest point on its surface: the UVs are interpolated inside the original triangle that point lies
+    on, so colour borders stay where the texture draws them (no averaging across a big low-poly face)."""
+    W = BARY[:1] if nsamples <= 1 else BARY
+    srcs = colour_sources(src_ob)
+    bvh = BVHTree.FromPolygons([Vector(v) for v in sd["co"]], sd["tri"].tolist())
+    pts = np.einsum("sk,fkc->fsc", W, d["co"][d["tri"]]).reshape(-1, 3)
+    hit_f = np.full(len(pts), -1, np.int64)
+    hit_p = np.zeros((len(pts), 3))
+    for i, p in enumerate(pts):
+        loc, _, j, _ = bvh.find_nearest(Vector(p))
+        if j is not None:
+            hit_f[i] = j
+            hit_p[i] = loc
+    rgb = np.full((len(pts), 3), np.nan)
+    kinds = {}
+    ok = hit_f >= 0
+    if sd["uv"] is not None:
+        a, b, c = (sd["co"][sd["tri"][hit_f[ok], k]] for k in range(3))
+        v0, v1, v2 = b - a, c - a, hit_p[ok] - a
+        d00, d01, d11 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1)
+        d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
+        den = np.where(np.abs(d00 * d11 - d01 * d01) > 1e-20, d00 * d11 - d01 * d01, 1.0)
+        wb = (d11 * d20 - d01 * d21) / den
+        wc = (d00 * d21 - d01 * d20) / den
+        bary = np.clip(np.stack([1 - wb - wc, wb, wc], 1), 0, 1)
+        bary /= np.maximum(bary.sum(1, keepdims=True), 1e-12)
+        uv = np.einsum("nk,nkc->nc", bary, sd["uv"][hit_f[ok]])
+    idx = np.where(ok)[0]
+    for k, s in enumerate(srcs):
+        if s is None:
+            continue
+        sel = sd["mat"][hit_f[idx]] == k
+        if not sel.any():
+            continue
+        if s[0] == "image" and sd["uv"] is not None:
+            px = s[1]
+            h, w = px.shape[:2]
+            x = np.minimum((np.mod(uv[sel, 0], 1.0) * w).astype(np.int64), w - 1)
+            y = np.minimum((np.mod(uv[sel, 1], 1.0) * h).astype(np.int64), h - 1)
+            rgb[idx[sel]] = px[y, x]
+            kinds["texture " + s[2] + " (projected)"] = int(sel.sum() // len(W))
+        elif s[0] == "flat":
+            rgb[idx[sel]] = s[1]
+            kinds["flat colour " + s[2] + " (projected)"] = int(sel.sum() // len(W))
+    rgb = rgb.reshape(len(d["tri"]), len(W), 3)
+    left = int(np.isnan(rgb[:, 0, 0]).sum())
+    if left:
+        kinds["none (default role)"] = left
+    return rgb, kinds
 
 
 def arrays(me):
@@ -752,10 +863,17 @@ def inside_polygon(pts, poly):
     return ((cross & (x < xi)).sum(1) % 2) == 1
 
 
+def rms_off(p, c, n):
+    """How far a ring of points strays from the plane through c with normal n (root mean square)."""
+    return float(np.sqrt(np.mean(((p - c) @ n) ** 2)))
+
+
 def nested_pairs(co, rings):
     """Pairs (outer, inner) of cut loops that bound one ring-shaped hole: nearly coplanar, the inner one
     inside the outer one and winding the other way round (a ring-shaped piece, such as a crown or a collar,
-    cut off a surface leaves one). Each loop is in at most one pair."""
+    cut off a surface leaves one). Only clean loops pair: flat, each vertex visited once, sharing no vertex
+    with the other (a bridge between tangled loops gives Blender's decimator faces it never finishes
+    collapsing). Each loop is in at most one pair."""
     frames = [loop_frame(co[r]) for r in rings]
     order = sorted(range(len(rings)), key=lambda i: -frames[i][2])
     taken, pairs = set(), []
@@ -769,8 +887,14 @@ def nested_pairs(co, rings):
         flat = lambda q: np.stack([(q - c) @ u, (q - c) @ v], 1)
         outer = flat(co[rings[i]])
         area = lambda q: 0.5 * float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))
+        if len(set(rings[i].tolist())) < len(rings[i]) or rms_off(co[rings[i]], c, n) > 0.08 * size:
+            continue
         for j in order:
             if j == i or j in taken or len(rings[j]) < 3 or frames[j][2] >= size:
+                continue
+            if len(set(rings[j].tolist())) < len(rings[j]) or set(rings[i].tolist()) & set(rings[j].tolist()):
+                continue
+            if rms_off(co[rings[j]], frames[j][0], frames[j][1]) > 0.08 * frames[j][2]:
                 continue
             cj, nj, _ = frames[j]
             if abs(float(n @ nj)) < 0.8 or abs(float((cj - c) @ n)) > 0.1 * size:
@@ -1113,7 +1237,23 @@ def main():
     d = arrays(ob.data)
     pal = tl.Palette(pj["roles"], spec["colour"])
     default_role = roles.index(spec["colour"]["default_role"] or roles[0])
-    rgb, kinds = sample_colours(ob, d, spec["colour"]["samples_per_face"])
+    topo = needs_fuse(ob)
+    by_names = bool(spec["parts"]["mesh_names"]) and len(src_names) > 1
+    do_fuse = a.fuse == "always" or (a.fuse == "auto" and not by_names and not a.colour_from
+                                     and (topo["nonmanifold_edges"] > 0
+                                          or topo["open_edges"] > spec["mesh"]["fuse_open_rel"] * topo["edges"]))
+    REPORT["input"]["topology"] = dict(topo, fused=do_fuse)
+    if do_fuse:
+        fob = fuse(ob, spec["mesh"]["fuse_voxel_rel"])
+        fd = arrays(fob.data)
+        rgb, kinds = colours_by_projection(ob, d, fd, spec["colour"]["samples_per_face"])
+        tl.log("fused %d shell(s), %d non-manifold and %d open edge(s) into one surface: %d triangles"
+               % (topo["shells"], topo["nonmanifold_edges"], topo["open_edges"], len(fd["tri"])))
+        bpy.data.objects.remove(ob)
+        ob, d = fob, fd
+        ob.name = "tripo_input"
+    else:
+        rgb, kinds = sample_colours(ob, d, spec["colour"]["samples_per_face"])
     if a.colour_from:
         rgb, kinds = colour_from(a.colour_from, d, rgb, kinds, spec, spec["colour"]["samples_per_face"])
     role, lab = classify(rgb, pal, default_role)
