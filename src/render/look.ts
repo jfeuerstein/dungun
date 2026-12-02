@@ -43,12 +43,19 @@ export const SHARED = {
 const INK_VERT = /* glsl */ `
   out vec3 vWorld;
   out vec3 vNormalV;
+  #ifdef INSTANCED_FLASH
+    in float instanceFlash;
+    out float vFlash;
+  #endif
   void main() {
     vec4 local = vec4(position, 1.0);
     vec3 n = normal;
     #ifdef USE_INSTANCING
       local = instanceMatrix * local;
       n = mat3(instanceMatrix) * n;
+    #endif
+    #ifdef INSTANCED_FLASH
+      vFlash = instanceFlash;
     #endif
     vec4 world = modelMatrix * local;
     vWorld = world.xyz;
@@ -68,6 +75,9 @@ const INK_FRAG = /* glsl */ `
   uniform float uFlash;
   in vec3 vWorld;
   in vec3 vNormalV;
+  #ifdef INSTANCED_FLASH
+    in float vFlash;
+  #endif
   layout(location = 0) out vec4 gColor;
   layout(location = 1) out vec4 gNormal;
   void main() {
@@ -78,7 +88,11 @@ const INK_FRAG = /* glsl */ `
     vec3 lit = uColor * mix(0.94, 1.04, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
     vec3 col = ndl > uTerminator ? lit : uColor * uShadow;
     col = mix(col, uColor, uGlow);
-    col = mix(col, vec3(1.0, 0.97, 0.9), uFlash);
+    float flash = uFlash;
+    #ifdef INSTANCED_FLASH
+      flash = max(flash, vFlash);
+    #endif
+    col = mix(col, vec3(1.0, 0.97, 0.9), flash);
     gColor = vec4(col, uOpacity);
     // View-space normal for crease lines; alpha 1 = takes ink, 0 = never inked (glow).
     gNormal = vec4(vn * 0.5 + 0.5, (1.0 - uGlow) * uOpacity);
@@ -113,6 +127,19 @@ export function inkMaterial(hex: number | string, opts: InkOptions = {}): THREE.
   });
   mat.name = `ink:${typeof hex === 'number' ? hex.toString(16) : hex}`;
   return mat;
+}
+
+/**
+ * The instanced twin of an ink material: same colour and look uniforms, plus a per-instance white
+ * flash read from the `instanceFlash` attribute (enemy batches).
+ */
+export function instancedInk(mat: THREE.Material): THREE.ShaderMaterial {
+  const src = mat as THREE.ShaderMaterial;
+  const m = src.clone();
+  for (const k of ['uShadow', 'uLight', 'uTerminator']) if (src.uniforms[k]) m.uniforms[k] = src.uniforms[k];
+  m.defines = { ...(m.defines ?? {}), INSTANCED_FLASH: '' };
+  m.userData.role = src.userData.role;
+  return m;
 }
 
 /** Set an ink material's colour (display sRGB). */

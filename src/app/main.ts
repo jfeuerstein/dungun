@@ -5,6 +5,7 @@
  * the update ticket and the debug panel.
  */
 import { createAudio } from '../audio/engine';
+import { FRAME_ORDER, FRAMES } from '../content/frames';
 import { FEEL_LAB, ROOMS } from '../content/rooms';
 import { Gestures } from '../input/gestures';
 import { DT, feel } from '../sim/constants';
@@ -15,6 +16,7 @@ import { el, injectStyles } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import { RotateCard, rotateShown } from '../ui/rotate';
 import { botInput } from './bot';
+import { createHaptics } from './haptics';
 import { createDebugPanel, type DebugPanel } from './debugPanel';
 import { parseParams } from './params';
 import { appVersion, createPwa } from './pwa';
@@ -24,7 +26,7 @@ import { createWorld, type World } from './world';
 /** At most this many sim steps per rendered frame (a long stall does not fast-forward the game). */
 const MAX_STEPS_PER_FRAME = 5;
 
-const MODELS = [...ROOM_MODELS, 'player', 'longbow', 'dagger', 'warhammer'];
+const MODELS = [...ROOM_MODELS, 'player', 'longbow', 'dagger', 'warhammer', 'gloop', 'stringer'];
 
 async function boot(): Promise<void> {
   const params = parseParams(location.search);
@@ -36,14 +38,29 @@ async function boot(): Promise<void> {
   const view = createView(canvas);
   view.ink.enabled = !params.noink;
   const audio = createAudio({ muted: params.mute });
+  const haptics = createHaptics(() => !params.nohaptics && !params.e2e);
   setForceStandins(params.standins);
   await loadModels(MODELS);
 
   const roomDef = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
-  let world: World = createWorld(view, audio, { seed: params.seed, room: roomDef });
+  let frameId = params.frame && FRAMES[params.frame] ? params.frame : 'longbow';
+  const makeWorld = (): World => createWorld(view, audio, haptics, uiRoot, { seed: params.seed, room: roomDef, frame: frameId, waves: true, perf: params.perf });
+  let world: World = makeWorld();
 
   const gestures = new Gestures();
   const hud = new Hud(uiRoot);
+  const showFrameName = (): void => hud.setFrameName(params.blind ? 'SWAP' : FRAMES[frameId].name.toUpperCase());
+  showFrameName();
+  hud.frameChip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const i = FRAME_ORDER.indexOf(frameId as (typeof FRAME_ORDER)[number]);
+    // Blind test: a random other frame, so the tester cannot count taps.
+    const step = params.blind ? 1 + Math.floor(Math.random() * (FRAME_ORDER.length - 1)) : 1;
+    frameId = FRAME_ORDER[(i + step) % FRAME_ORDER.length];
+    world.setFrame(frameId);
+    showFrameName();
+  });
+  hud.frameChip.addEventListener('pointerdown', (e) => e.stopPropagation());
   const rotate = new RotateCard();
   uiRoot.appendChild(rotate.el);
   let screen: 'title' | 'play' = params.play ? 'play' : 'title';
@@ -90,7 +107,7 @@ async function boot(): Promise<void> {
         label: 'ROOM',
         run: () => {
           world.dispose();
-          world = createWorld(view, audio, { seed: params.seed, room: roomDef });
+          world = makeWorld();
         },
       },
     ]);
@@ -172,7 +189,7 @@ async function boot(): Promise<void> {
     stats.triangles = info.triangles;
     if (debug) {
       const pl = world.sim.player;
-      debug.setStats(`tick ${world.sim.tick}  calls ${info.calls}  tris ${info.triangles}\npos ${pl.x.toFixed(2)}, ${pl.z.toFixed(2)}  flicks ${gestures.flicks}`);
+      debug.setStats(`tick ${world.sim.tick}  calls ${info.calls}  tris ${info.triangles}\npos ${pl.x.toFixed(2)}, ${pl.z.toFixed(2)}  flicks ${gestures.flicks}\nshots ${world.sim.combat.liveProjectiles}  wave ${world.sim.wave}`);
     }
   };
 
@@ -216,6 +233,10 @@ async function boot(): Promise<void> {
         vz: p.vz,
         facing: p.facing,
         hp: p.hp,
+        frame: world.sim.combat.frame.id,
+        enemies: world.sim.combat.enemies.filter((e) => e.alive && !e.dummy).length,
+        projectiles: world.sim.combat.liveProjectiles,
+        wave: world.sim.wave,
         dodging: p.dodgeT > 0,
         dodgeCd: p.dodgeCd,
         events: eventLog.splice(0),

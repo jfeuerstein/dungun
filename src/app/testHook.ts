@@ -9,6 +9,14 @@ export interface HdTestState {
   vz: number;
   facing: number;
   hp: number;
+  /** Weapon frame id. */
+  frame: string;
+  /** Hostile enemies alive. */
+  enemies: number;
+  /** Live projectiles (both teams). */
+  projectiles: number;
+  /** Feel-lab wave number. */
+  wave: number;
   dodging: boolean;
   dodgeCd: number;
   /** Types of the sim events since the previous state() call, in order. */

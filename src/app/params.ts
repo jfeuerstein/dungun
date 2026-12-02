@@ -22,6 +22,12 @@ export interface Params {
   bot: boolean;
   /** The busiest fight the game can make, for the perf run. */
   perf: boolean;
+  /** Weapon frame to start with. */
+  frame: string | null;
+  /** Hide the frame's name (the blind 10-second test). */
+  blind: boolean;
+  /** No haptic ticks. */
+  nohaptics: boolean;
 }
 
 export function parseParams(search: string): Params {
@@ -44,5 +50,8 @@ export function parseParams(search: string): Params {
     noink: q.has('noink'),
     bot: q.has('bot'),
     perf: q.has('perf'),
+    frame: q.get('frame'),
+    blind: q.has('blind'),
+    nohaptics: q.has('nohaptics'),
   };
 }

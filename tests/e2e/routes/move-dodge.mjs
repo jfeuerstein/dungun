@@ -18,9 +18,12 @@ export default {
     { do: 'wait', ticks: 12 },
     { do: 'expect', label: 'stopped', test: (s) => Math.hypot(s.vx, s.vz) < 0.01 },
     { do: 'flick', x: 195, y: 650, dx: 1, dy: 0 },
+    // A hit-stop from the archer's shots can hold the dodge a few ticks.
+    { do: 'wait', ticks: 8 },
     { do: 'expect', label: 'dodging right', test: (s, h) => h.some((x) => x.events?.includes('dodgeStart')) && s.flicks === 1 },
     { do: 'wait', ticks: 20 },
     { do: 'flick', x: 195, y: 650, dx: -1, dy: 0 },
+    { do: 'wait', ticks: 8 },
     { do: 'expect', label: 'second dodge refused', test: (s, h) => h.filter((x) => x.events?.includes('dodgeStart')).length === 1 },
     { do: 'shot', name: 'after-dodge' },
   ],

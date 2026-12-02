@@ -6,6 +6,8 @@ export class Hud {
   readonly el: HTMLElement;
   private readonly hearts: HTMLElement;
   private readonly dodge: HTMLElement;
+  /** The weapon frame chip: tap to cycle frames (feel lab). */
+  readonly frameChip: HTMLButtonElement;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
   private lastHp = -1;
@@ -16,12 +18,17 @@ export class Hud {
     const bar = el('div', 'hd-hud');
     this.hearts = el('div', 'hd-hearts');
     this.dodge = el('div', 'hd-dodge ready');
-    bar.append(this.hearts, this.dodge);
+    this.frameChip = el('button', 'hd-chip');
+    bar.append(this.hearts, this.frameChip, this.dodge);
     this.el.appendChild(bar);
     this.stick = el('div', 'hd-stick');
     this.knob = el('div', 'hd-knob');
     this.stick.appendChild(this.knob);
     root.append(this.el, this.stick);
+  }
+
+  setFrameName(name: string): void {
+    this.frameChip.textContent = name;
   }
 
   set visible(on: boolean) {

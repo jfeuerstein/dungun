@@ -31,7 +31,9 @@ export const ROOM_MODELS = [
 
 const FLOORS = ['floor_2m', 'floor_2m_b', 'floor_2m_c'];
 /** Props that animate or change, kept out of the merged static mesh. */
-const DYNAMIC: ReadonlySet<string> = new Set(['chest', 'dummy']);
+const DYNAMIC: ReadonlySet<string> = new Set(['chest']);
+/** Props the sim turns into actors (drawn by the enemy view). */
+const ACTORS: ReadonlySet<string> = new Set(['dummy']);
 
 export interface RoomView {
   group: THREE.Group;
@@ -92,10 +94,11 @@ export function buildRoomView(room: Room): RoomView {
 
   const dynamic = new Map<number, THREE.Object3D>();
   room.props.forEach((p: Prop, i) => {
+    if (ACTORS.has(p.kind)) return;
     if (DYNAMIC.has(p.kind)) {
       const o = makeModel(p.kind, true);
       o.position.set(p.x, 0, p.z);
-      o.rotation.y = p.kind === 'dummy' ? 0 : p.rot;
+      o.rotation.y = p.rot;
       group.add(o);
       dynamic.set(i, o);
     } else {
