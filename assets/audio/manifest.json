@@ -1,0 +1,37 @@
+{
+  "sfx": {
+    "impact_thunk": ["sfx/impact_thunk_1.mp3", "sfx/impact_thunk_2.mp3", "sfx/impact_thunk_3.mp3", "sfx/impact_thunk_4.mp3"],
+    "impact_squish": ["sfx/impact_squish_1.mp3", "sfx/impact_squish_2.mp3", "sfx/impact_squish_3.mp3", "sfx/impact_squish_4.mp3"],
+    "impact_crackle": ["sfx/impact_crackle_1.mp3", "sfx/impact_crackle_2.mp3", "sfx/impact_crackle_3.mp3", "sfx/impact_crackle_4.mp3"],
+    "impact_ping": ["sfx/impact_ping_1.mp3", "sfx/impact_ping_2.mp3", "sfx/impact_ping_3.mp3", "sfx/impact_ping_4.mp3"],
+    "impact_chime": ["sfx/impact_chime_1.mp3", "sfx/impact_chime_2.mp3", "sfx/impact_chime_3.mp3"],
+    "bow_release": ["sfx/bow_release_1.mp3", "sfx/bow_release_2.mp3", "sfx/bow_release_3.mp3"],
+    "dagger_swish": ["sfx/dagger_swish_1.mp3", "sfx/dagger_swish_2.mp3", "sfx/dagger_swish_3.mp3"],
+    "hammer_charge": ["sfx/hammer_charge_1.mp3", "sfx/hammer_charge_2.mp3"],
+    "hammer_slam": ["sfx/hammer_slam_1.mp3", "sfx/hammer_slam_2.mp3"],
+    "dodge": ["sfx/dodge_1.mp3", "sfx/dodge_2.mp3", "sfx/dodge_3.mp3"],
+    "player_hurt": ["sfx/player_hurt_1.mp3", "sfx/player_hurt_2.mp3", "sfx/player_hurt_3.mp3"],
+    "enemy_hurt": ["sfx/enemy_hurt_1.mp3", "sfx/enemy_hurt_2.mp3", "sfx/enemy_hurt_3.mp3"],
+    "enemy_die": ["sfx/enemy_die_1.mp3", "sfx/enemy_die_2.mp3"],
+    "telegraph": ["sfx/telegraph_1.mp3", "sfx/telegraph_2.mp3", "sfx/telegraph_3.mp3"],
+    "drop_white": ["sfx/drop_white_1.mp3"],
+    "drop_gold": ["sfx/drop_gold_1.mp3"],
+    "drop_violet": ["sfx/drop_violet_1.mp3"],
+    "drop_red": ["sfx/drop_red_1.mp3"],
+    "pickup": ["sfx/pickup_1.mp3", "sfx/pickup_2.mp3"],
+    "socket": ["sfx/socket_1.mp3"],
+    "ui_tap": ["sfx/ui_tap_1.mp3"],
+    "ui_back": ["sfx/ui_back_1.mp3"],
+    "door_seal": ["sfx/door_seal_1.mp3"],
+    "door_open": ["sfx/door_open_1.mp3"],
+    "campfire_loop": ["sfx/campfire_loop_1.mp3"],
+    "stairs": ["sfx/stairs_1.mp3"]
+  },
+  "music": {
+    "hollows_explore": { "file": "music/hollows_explore.mp3", "bpm": 100, "loop": true, "loopStartSec": 0.500000, "loopEndSec": 77.300000 },
+    "hollows_combat": { "file": "music/hollows_combat.mp3", "bpm": 100, "loop": true, "loopStartSec": 0.500000, "loopEndSec": 77.300000 },
+    "boss": { "file": "music/boss.mp3", "bpm": 175, "loop": true, "loopStartSec": 0.500000, "loopEndSec": 123.928571 },
+    "camp": { "file": "music/camp.mp3", "bpm": 80, "loop": true, "loopStartSec": 0.500000, "loopEndSec": 102.499501 },
+    "relic_swell": { "file": "music/relic_swell.mp3", "bpm": null, "loop": false, "loopStartSec": 0, "loopEndSec": 5.413401 }
+  }
+}
