@@ -15,6 +15,9 @@ import { createEnemyView, type EnemyView } from '../render/enemyView';
 import { createFxView, FX, type FxView } from '../render/fxView';
 import { createPlayerView, type PlayerView } from '../render/playerView';
 import { buildRoomView, type RoomView } from '../render/roomView';
+import { createTrophyFxView, type TrophyFxView } from '../render/trophyFxView';
+import { MONSTERS } from '../content/monsters';
+import type { Loadout } from '../sim/combat/loadout';
 import type { View } from '../render/view';
 
 export interface World {
@@ -24,6 +27,7 @@ export interface World {
   step(input: InputFrame): void;
   render(alpha: number, dt: number): void;
   setFrame(id: string): void;
+  setLoadout(l: Loadout): void;
   dispose(): void;
 }
 
@@ -31,6 +35,7 @@ export interface WorldOptions {
   seed: number;
   room: RoomDef;
   frame?: string;
+  loadout?: Loadout;
   waves?: boolean;
   roster?: readonly string[];
   perf?: boolean;
@@ -40,7 +45,7 @@ export interface WorldOptions {
 const ATTACK_SOUND: Record<string, string> = { longbow: 'bow_release', daggers: 'dagger_swish', warhammer: 'hammer_slam' };
 
 export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, uiRoot: HTMLElement, opts: WorldOptions): World {
-  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, waves: opts.waves, roster: opts.roster, perf: opts.perf });
+  const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves, roster: opts.roster, perf: opts.perf });
   const roomView: RoomView = buildRoomView(sim.room);
   view.scene.add(roomView.group);
   const pv: PlayerView = createPlayerView();
@@ -53,6 +58,9 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
     return { x: (tmp.x * 0.5 + 0.5) * view.width, y: (-tmp.y * 0.5 + 0.5) * view.height };
   };
   const fx: FxView = createFxView(view.fx, view.telegraphs, uiRoot, project);
+  const tfx: TrophyFxView = createTrophyFxView(view.fx, view.telegraphs);
+  /** Death burst colour per monster. */
+  const goreOf = (kind: string): number => ({ gloop: 0x7cc47a, gloopling: 0x7cc47a, stringer: 0xc8b8e0, shellback: 0x6f9fb0, wisp: 0xbcd8e0, boomtoad: 0xe8d06a, sparkeel: 0x9ad0e0 })[kind] ?? 0xefe6d2;
   view.cam.reset(sim.room, sim.player.x, sim.player.z);
   const frameEvents: SimEvent[] = [];
   const playerPos = new THREE.Vector3();
@@ -67,9 +75,11 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
   const pose = { swingR: 0, swingL: 0, draw: 0, squash: 0 };
   let charging = false;
   let frameShake = 0;
+  let combatMusic = -1;
 
   const feedback = (e: SimEvent): void => {
     const c = sim.combat;
+    tfx.event(e);
     switch (e.type) {
       case 'dodgeStart':
         audio.play('dodge', { gain: 0.8 });
@@ -102,7 +112,10 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
         break;
       case 'hit': {
         const fp = c.feels[e.feel] ?? c.feels[0];
-        for (const fam of fp.sound.slice(0, 3)) audio.play(`impact_${fam}`, { gain: e.dummy ? 0.6 : 0.85, rate: fp.soundRate });
+        // Up to three families layer; each layer is turned down so the stack stays the same loudness.
+        const layers = Math.min(3, fp.sound.length);
+        const each = (e.dummy ? 0.6 : 0.85) / Math.sqrt(Math.max(1, layers));
+        for (let i = 0; i < layers; i++) audio.play(`impact_${fp.sound[i]}`, { gain: each, rate: fp.soundRate });
         if (sim.combat.frame.rule !== 'charge') frameShake += fp.shake;
         fx.burst(e.x, 0.6, e.z, e.killed ? 4 : 5, FX.bone, 3.2, 0.1, 0.25);
         fx.number(e.x, 1.2, e.z, e.amount, e.amount >= 30);
@@ -112,7 +125,7 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       case 'kill':
         audio.play('enemy_die', { gain: 0.8 });
         haptics.tick();
-        fx.burst(e.x, 0.4, e.z, 14, e.kind === 'gloop' ? 0x7cc47a : 0xc8b8e0, 4, 0.16, 0.5);
+        fx.burst(e.x, 0.4, e.z, MONSTERS[e.kind]?.archetype === 'bomber' ? 6 : 14, goreOf(e.kind), 4, 0.16, 0.5);
         break;
       case 'projEnd':
         if (e.wall && e.team === 'player') fx.burst(e.x, 0.7, e.z, 3, FX.dust, 2, 0.08, 0.2);
@@ -132,6 +145,63 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       case 'down':
         frameShake += 0.3;
         break;
+      case 'bounce':
+        audio.play('impact_ping', { gain: 0.45, rate: 1.2 });
+        fx.burst(e.x, 0.6, e.z, 3, 0x8fc4dd, 2, 0.08, 0.2);
+        break;
+      case 'split':
+        audio.play('impact_squish', { gain: 0.5, rate: 1.2 });
+        fx.burst(e.x, 0.6, e.z, 6, e.color, 3, 0.1, 0.3);
+        break;
+      case 'explode':
+        audio.play('impact_thunk', { gain: 0.7, rate: 0.75 });
+        fx.burst(e.x, 0.3, e.z, 10, e.color, 4.5, 0.14, 0.4);
+        frameShake += 0.05;
+        break;
+      case 'shockwave':
+        audio.play('impact_thunk', { gain: e.enemy ? 1 : 0.55, rate: e.enemy ? 0.6 : 0.85 });
+        fx.burst(e.x, 0.1, e.z, e.enemy ? 18 : 8, e.enemy ? 0xff5a26 : FX.dust, e.enemy ? 5 : 3, 0.16, 0.45);
+        frameShake += e.enemy ? 0.25 : 0.04;
+        if (e.enemy) haptics.tick(true);
+        break;
+      case 'arc':
+        audio.play('impact_crackle', { gain: 0.45 });
+        break;
+      case 'reflect':
+        audio.play('impact_ping', { gain: 0.8, rate: 0.9 });
+        fx.burst(e.x, 0.7, e.z, 6, 0x8fc4dd, 3, 0.1, 0.25);
+        break;
+      case 'decoy':
+        audio.play('impact_squish', { gain: 0.6, rate: 0.8 });
+        break;
+      case 'phase':
+        audio.play('impact_chime', { gain: 0.8, rate: 0.8 });
+        break;
+      case 'release':
+        audio.play('impact_crackle', { gain: 1, rate: 0.8 });
+        frameShake += 0.1;
+        break;
+      case 'heal':
+        audio.play('pickup', { gain: 0.8 });
+        fx.burst(e.x, 1, e.z, 8, 0x9be07a, 2, 0.12, 0.6);
+        break;
+      case 'conduct':
+        audio.play('impact_crackle', { gain: 0.7, rate: 1.3 });
+        fx.burst(e.x, 0.2, e.z, 8, 0xf3ee6a, 3, 0.1, 0.3);
+        break;
+      case 'enemySplit':
+        audio.play('impact_squish', { gain: 0.7, rate: 0.7 });
+        break;
+      case 'zap':
+        audio.play('impact_crackle', { gain: 0.9, rate: 0.7 });
+        break;
+      case 'blink':
+        fx.burst(e.x0, 0.6, e.z0, 8, 0xbfe8f2, 2, 0.12, 0.3);
+        fx.burst(e.x1, 0.6, e.z1, 8, 0xbfe8f2, 2, 0.12, 0.3);
+        break;
+      case 'hopLand':
+        audio.play('impact_thunk', { gain: 0.35, rate: 1.1 });
+        break;
       default:
         break;
     }
@@ -149,11 +219,23 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       sim.setFrame(id);
       applyFrameModels();
     },
+    setLoadout(l) {
+      if (!FRAMES[l.frame]) return;
+      sim.setLoadout(l);
+      applyFrameModels();
+    },
     render(alpha, dt) {
       frameShake = 0;
       for (const e of frameEvents) feedback(e);
       frameEvents.length = 0;
       if (frameShake > 0) view.cam.shake(Math.min(feel.SHAKE_CAP, frameShake), feel.SHAKE_TIME);
+
+      // The combat layer of the music swells in while anything hostile is alive.
+      const fighting = sim.combat.hostilesAlive() > 0 ? 1 : 0;
+      if (fighting !== combatMusic) {
+        audio.combat(fighting, fighting ? 0.6 : 2.5);
+        combatMusic = fighting;
+      }
 
       // Hammer charge sound once per charge.
       const a = sim.combat.attack;
@@ -188,12 +270,14 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       view.cam.update(sim.room, px, pz, dt);
       ev.update(sim.combat, alpha, dt, view.cam.camera);
       fx.update(sim.combat, alpha, dt, view.cam.camera, playerPos);
+      tfx.update(sim.combat, alpha, dt, view.cam.camera);
       view.render();
     },
     dispose() {
       view.scene.remove(roomView.group, pv.root, ev.group);
       ev.dispose();
       fx.dispose();
+      tfx.dispose();
       roomView.dispose();
     },
   };

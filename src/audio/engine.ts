@@ -46,6 +46,12 @@ export interface PlayOpts {
 /** Simultaneous voices allowed per sound id. */
 const VOICES_PER_ID = 4;
 
+/**
+ * Per-id level trims, linear (the files are loudness-normalised but spiky sounds land quieter: the
+ * crackles sit about 3 dB under the other impact families).
+ */
+const TRIM: Record<string, number> = { impact_crackle: 1.4, ui_tap: 1.3, ui_back: 1.3, pickup: 1.3, socket: 1.3 };
+
 export interface AudioEngine {
   /** Call from a user gesture. Creates/resumes the context and starts decoding. */
   unlock(): void;
@@ -135,7 +141,8 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(1, now, fade / 4);
     src.connect(gain).connect(musicBus);
-    src.start(now);
+    // Files carry half a second of run-up before the loop point; start there.
+    src.start(now, entry?.loopStartSec ?? 0);
     currentMusic = { id, src, gain, startedAt: now };
   };
 
@@ -205,7 +212,7 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
       const jitter = o.jitter ?? 0.06;
       src.playbackRate.value = (o.rate ?? 1) * (1 + (rand() * 2 - 1) * jitter);
       const gain = ctx.createGain();
-      gain.gain.value = o.gain ?? 1;
+      gain.gain.value = (o.gain ?? 1) * (TRIM[id] ?? 1);
       let node: AudioNode = src.connect(gain);
       if (o.pan !== undefined && typeof ctx.createStereoPanner === 'function') {
         const p = ctx.createStereoPanner();
@@ -248,8 +255,15 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
         gain.gain.value = 0;
         src.connect(gain).connect(musicBus);
         // Start in phase with the explore loop when they share a length.
+        // In phase with the explore loop: same loop length, same point in it.
         const cur = currentMusic;
-        const offset = cur && cur.src.buffer && Math.abs(cur.src.buffer.duration - buf.duration) < 0.05 ? (ctx.currentTime - cur.startedAt) % buf.duration : 0;
+        const ce = cur ? MANIFEST.music[cur.id] : undefined;
+        const me = MANIFEST.music.hollows_combat;
+        const loopLen = (me?.loopEndSec ?? buf.duration) - (me?.loopStartSec ?? 0);
+        const curLen = ce ? (ce.loopEndSec ?? 0) - (ce.loopStartSec ?? 0) : -1;
+        const offset = (me?.loopStartSec ?? 0) + (cur && Math.abs(curLen - loopLen) < 0.05 ? (ctx.currentTime - cur.startedAt) % loopLen : 0);
+        if (me?.loopStartSec !== undefined) src.loopStart = me.loopStartSec;
+        if (me?.loopEndSec !== undefined) src.loopEnd = me.loopEndSec;
         src.start(ctx.currentTime, offset);
         combatLayer = { src, gain };
       }
