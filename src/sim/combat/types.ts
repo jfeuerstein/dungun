@@ -59,9 +59,19 @@ export interface Projectile {
   hitCount: number;
   /** Index into the sim's feel table for hits from this projectile. */
   feel: number;
+  /** Flies through walls and props (Wisp). */
+  passWalls: boolean;
+  /** Turns toward the nearest enemy at this rate, rad/s (0 = straight). */
+  homing: number;
+  /** Each bounce speeds it up and adds damage (quirk). */
+  accelerate: boolean;
+  /** Effect colour for the renderer (frame/element/trophy). */
+  color: number;
+  /** Enemy shots: leaves a web where it lands (Stringer). */
+  webs: boolean;
 }
 
-export const PROJ_LOOK = { arrow: 0, spit: 1, shard: 2 } as const;
+export const PROJ_LOOK = { arrow: 0, spit: 1, shard: 2, orb: 3 } as const;
 
 export type EnemyState = 'idle' | 'move' | 'windup' | 'attack' | 'recover' | 'dead';
 
@@ -102,6 +112,20 @@ export interface Enemy {
   dummy: boolean;
   /** Per-enemy phase for idle animation variety. */
   seed: number;
+  /** Slow factor (0 = none, 0.5 = half speed) and how long it lasts, s. */
+  slow: number;
+  slowT: number;
+  /** Tethered into a web (Stringer weapon): time left, and the web's id. */
+  tetherT: number;
+  web: number;
+  /** Phased out (Wisp): untargetable, unhittable, passes through props. */
+  phased: boolean;
+  /** Spawns that come from this one (Gloop splitting) are smaller: 0 = full size. */
+  generation: number;
+  /** Attack path waypoints (Shellback charges bounce off walls). */
+  bounces: number;
+  /** Paired partner for a Sparkeel fence, or -1. */
+  partner: number;
 }
 
 export type TelegraphShape = 'line' | 'circle';
@@ -123,4 +147,40 @@ export interface Telegraph {
   t: number;
   /** Enemy that owns it (removed when that enemy dies). */
   owner: number;
+  /** A live beam rather than a warning: hurts while it lasts (Sparkeel fence). */
+  active: boolean;
+}
+
+export type ZoneKind = 'goo' | 'web' | 'shock' | 'enemyWeb';
+
+/** A strip or patch on the floor: trails, webs, electrified lines. */
+export interface Zone {
+  alive: boolean;
+  kind: ZoneKind;
+  /** A segment from (x0, z0) to (x1, z1), `width` wide (a patch is a zero-length segment). */
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  width: number;
+  time: number;
+  t: number;
+  /** Enemies (or, for enemyWeb, the player) inside are slowed by this factor. */
+  slow: number;
+  /** Damage per second to enemies inside. */
+  dps: number;
+  /** Conduct: a goo zone touched by shock is electrified for this long, s. */
+  charged: number;
+}
+
+/** Something enemies go after instead of you (slime decoys, afterimages). */
+export interface Decoy {
+  alive: boolean;
+  x: number;
+  z: number;
+  time: number;
+  t: number;
+  hp: number;
+  /** 0 slime decoy, 1 afterimage. */
+  look: number;
 }

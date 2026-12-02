@@ -7,6 +7,7 @@
  */
 import { MONSTERS } from '../content/monsters';
 import { Combat } from './combat/combat';
+import { emptyLoadout, type Loadout } from './combat/loadout';
 import { DT, feel } from './constants';
 import { makePlayer, stepPlayer, type Player } from './player';
 import { Rng } from './rng';
@@ -16,8 +17,10 @@ import type { InputFrame, SimEvent } from './types';
 export interface SimOptions {
   seed: number;
   room: RoomDef;
-  /** Weapon frame id (src/content/frames.ts). */
+  /** Weapon frame id (src/content/frames.ts). Ignored when `loadout` is given. */
   frame?: string;
+  /** Frame and socketed trophies. */
+  loadout?: Loadout;
   /** Feel lab: endless waves at the room's enemy spawns; the player gets back up when knocked out. */
   waves?: boolean;
   /** Monsters the waves draw from, in order. */
@@ -51,15 +54,19 @@ export class Sim {
     this.waves = opts.waves === true;
     this.roster = opts.roster ?? ['gloop', 'stringer'];
     this.perf = opts.perf === true;
-    this.setFrame(opts.frame ?? 'longbow');
+    this.setLoadout(opts.loadout ?? emptyLoadout(opts.frame ?? 'longbow'));
+    if (this.perf) this.combat.setExtraFeel([{ cadence: 6 }]);
+    this.player.speedMul = this.combat.loadoutFeel.moveMul;
     for (const prop of this.room.props) if (prop.kind === 'dummy') this.combat.spawnEnemy('dummy', prop.x, prop.z);
     this.waveTimer = this.waves ? 1.0 : Infinity;
   }
 
   setFrame(id: string): void {
-    this.combat.setFrame(id);
-    if (this.perf) this.combat.feels[0].cadence = 6;
-    this.player.speedMul = this.combat.loadoutFeel.moveMul;
+    this.setLoadout({ ...this.combat.loadout, frame: id });
+  }
+
+  setLoadout(l: Loadout): void {
+    this.combat.setLoadout(l, this.player);
   }
 
   step(input: InputFrame): void {
@@ -92,6 +99,7 @@ export class Sim {
     } else {
       const aim = c.stepFrame(this, input);
       stepPlayer(p, input, this.room, aim, this.events);
+      c.stepBehaviors(this);
     }
     c.stepEnemies(this);
     c.stepProjectiles(this);

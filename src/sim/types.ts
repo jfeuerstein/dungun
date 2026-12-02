@@ -32,6 +32,24 @@ export type SimEvent =
   | { type: 'dodgeEnd'; x: number; z: number }
   | { type: 'dodgeDenied' }
   | { type: 'bump'; x: number; z: number }
+  /** Boot styles. */
+  | { type: 'bounce'; x: number; z: number }
+  | { type: 'blink'; x0: number; z0: number; x1: number; z1: number }
+  | { type: 'yank'; x0: number; z0: number; x1: number; z1: number }
+  | { type: 'hopLand'; x: number; z: number }
+  /** Trophy effects, for visuals and sound. */
+  | { type: 'explode'; x: number; z: number; radius: number; color: number }
+  | { type: 'shockwave'; x: number; z: number; radius: number; color: number; enemy: boolean }
+  | { type: 'arc'; x0: number; z0: number; x1: number; z1: number; color: number }
+  | { type: 'split'; x: number; z: number; n: number; color: number }
+  | { type: 'reflect'; x: number; z: number }
+  | { type: 'decoy'; x: number; z: number; look: number }
+  | { type: 'phase'; on: boolean }
+  | { type: 'release'; x: number; z: number; n: number }
+  | { type: 'heal'; x: number; z: number; hp: number }
+  | { type: 'conduct'; x: number; z: number }
+  | { type: 'enemySplit'; x: number; z: number; n: number }
+  | { type: 'zap'; x0: number; z0: number; x1: number; z1: number }
   /** The player's frame attacked: a shot fired, a strike swung, a slam landed. */
   | { type: 'shoot'; x: number; z: number; dx: number; dz: number; frame: string }
   | { type: 'strike'; x: number; z: number; dx: number; dz: number; reach: number; halfArc: number; side: number }
