@@ -393,6 +393,30 @@ def fit(obj, size_cm, pos_cm):
     return transform(obj, m)
 
 
+def split_nonplanar(obj, max_deg=12.0):
+    """Triangulate polygons that bend more than max_deg (a notched hem cap, a twisted quad). The exporter
+    gives every triangle of a polygon the polygon's one flat normal, which on a strongly bent polygon
+    shades (and inks) its triangles wrongly. Gently bent quads are kept: one calm flat facet each."""
+    me = obj.data
+    me.calc_loop_triangles()          # the same triangles the glTF exporter writes
+    bent_idx = set()
+    for t in me.loop_triangles:
+        p = me.polygons[t.polygon_index]
+        if p.loop_total > 3 and t.area > 1e-10 and math.degrees(t.normal.angle(p.normal, 0.0)) > max_deg:
+            bent_idx.add(t.polygon_index)
+    if not bent_idx:
+        return 0
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.triangulate(bm, faces=[bm.faces[i] for i in sorted(bent_idx)], quad_method="BEAUTY",
+                          ngon_method="BEAUTY")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return len(bent_idx)
+
+
 def surface(obj, origin, direction):
     """First hit of a ray on the mesh (world space, metres): (point, normal) or (None, None). Used to
     seat eyes, spots and sacs on curved bodies instead of guessing where the surface is."""
@@ -444,6 +468,9 @@ def finish(spec, parts, model_dir):
         if ob.name != n:
             ob.name = n
         ob.data.name = n
+        split = split_nonplanar(ob)
+        if split:
+            print("%s: triangulated %d bent polygon(s) so each triangle keeps its own flat normal" % (n, split))
         flat(ob)
         bad = [m.name for m in ob.data.materials if not m or not m.name.startswith("pal_")]
         if bad:

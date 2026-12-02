@@ -1,0 +1,37 @@
+{
+  "name": "wisp",
+  "units": "cm",
+  "axes": "x = width (+x is its left), y = depth (faces -y), z = up; origin = base centre on the floor",
+  "origin": "base centre on the floor; the wisp hovers in the file (tail tip 6 cm above the floor)",
+  "grounded": false,
+  "scale_anchor": "docs/ART.md box 70 x 50 x 130",
+  "read": "a hovering wraith: tall pointed hood with a bone mask and glowing eyes, ragged hem, sleeves that trail to points, and a twisting tail that tapers to nothing (pal_body is drawn half transparent)",
+  "overall_cm": [70, 50, 124],
+  "spec_note": "geometry spans z 6..130; with the origin the box is 70 x 50 x 130 as in ART.md",
+  "max_tris": 1200,
+  "tol_cm": 0.6,
+  "rel_tol": 0.05,
+  "roles": {
+    "pal_body": "#c6d8e2",
+    "pal_mask": "#ece2c8",
+    "pal_glow": "#7fe3c6"
+  },
+  "parts": [
+    {"name": "body", "shape": "pointed hood and upper robe (12-sided rings, peak swept back to y 25), a brim tube framing the face, ragged hem whose teeth hang to z 60",
+     "size_cm": [45, 47.2, 70], "position_cm": [0, 1.4, 60], "pivot_cm": [0, 0, 70], "parent": "root",
+     "roles": ["pal_body"], "attaches_to": null},
+    {"name": "mask", "shape": "tall faceted bone mask 20 x 30 on the hood front, two tall glowing almond eyes; origin at its centre so it can tilt",
+     "size_cm": [20, 12, 31.8], "position_cm": [0, -16.4, 83.2], "pivot_cm": [0, -19, 100], "parent": "body",
+     "roles": ["pal_mask", "pal_glow"], "attaches_to": "body"},
+    {"name": "tail", "shape": "8-sided tail twisting a quarter turn as it tapers from r 16 under the hem to a point at z 6, curving back",
+     "size_cm": [29.6, 32.8, 70.7], "position_cm": [0, 1.8, 6], "pivot_cm": [0, 0, 72], "parent": "body",
+     "roles": ["pal_body"], "attaches_to": "body"},
+    {"name": "arm_L", "shape": "6-sided sleeve from the shoulder reaching forward and out, bellied at the elbow, trailing to a point at y -25, z 72",
+     "size_cm": [22.1, 29.8, 29.6], "position_cm": [24, -10.1, 72], "pivot_cm": [18, -1, 96], "parent": "body",
+     "roles": ["pal_body"], "attaches_to": "body"},
+    {"name": "arm_R", "shape": "mirror of arm_L",
+     "size_cm": [22.1, 29.8, 29.6], "position_cm": [-24, -10.1, 72], "pivot_cm": [-18, -1, 96], "parent": "body",
+     "roles": ["pal_body"], "attaches_to": "body"}
+  ],
+  "sockets": []
+}
