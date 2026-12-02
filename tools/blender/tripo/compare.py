@@ -24,7 +24,6 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import blkit as bk

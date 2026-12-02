@@ -13,6 +13,9 @@ Options:
   --decode MODE    auto (default): import directly, and decode with glTF Transform only when Blender
                    cannot read the file's compression; always: decode meshopt / Draco / quantized files
                    first; never: import as is
+  --colour-from GLB  take colours from this file wherever the input has none: the textured twin of an
+                   untextured part segmentation (Tripo only segments with texture off), same model, same
+                   frame; each face takes the colour of the nearest face of the twin
   --install        also copy the result to assets/models/<character>.glb and rebuild
                    assets/models/manifest.characters.json with tools/blender/characters/manifest.py
 
@@ -78,6 +81,7 @@ def parse():
     ap.add_argument("--out")
     ap.add_argument("--yaw")
     ap.add_argument("--decode", choices=("auto", "always", "never"), default="auto")
+    ap.add_argument("--colour-from")
     ap.add_argument("--install", action="store_true")
     return ap.parse_args(bk.args())
 
@@ -297,6 +301,66 @@ def sample_colours(ob, d, nsamples):
     left = int(np.isnan(rgb[:, 0, 0]).sum())
     if left:
         kinds["none (default role)"] = left
+    return rgb, kinds
+
+
+def colour_from(path, d, rgb, kinds, spec, nsamples):
+    """Fill the faces that have no colour from a second file of the same model in the same frame (Tripo's
+    part segmentation comes back untextured; its textured twin has the colours): each such face takes the
+    mean colour of the twin's nearest face. Warns when the two do not line up."""
+    missing = np.isnan(rgb[:, 0, 0])
+    if not missing.any():
+        tl.log("--colour-from: every face already has a colour; %s not used" % os.path.basename(path))
+        return rgb, kinds
+    objs = bk.import_file(path)
+    bpy.context.view_layer.update()
+    meshes = [o for o in objs if o.type == "MESH"]
+    if not meshes:
+        raise SystemExit("--colour-from: no meshes in %s" % path)
+    for o in meshes:
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in objs:
+        if o.type != "MESH":
+            bpy.data.objects.remove(o)
+    for o in meshes:
+        bk.apply_transforms(o, location=True)
+    src = bk.join(meshes, "colour_source") if len(meshes) > 1 else meshes[0]
+    clean_input(src, spec["mesh"]["merge_dist_rel"], 0)
+    sd = arrays(src.data)
+    srgb, _ = sample_colours(src, sd, nsamples)
+    have = ~np.isnan(srgb[:, :, 0])
+    if not have.any():
+        raise SystemExit("--colour-from: %s has no colours either" % path)
+    face_rgb = np.where(have[..., None], srgb, 0.0).sum(1) / np.maximum(have.sum(1), 1)[:, None]
+    face_rgb[~have.any(1)] = np.nan
+    bvh = BVHTree.FromPolygons([Vector(v) for v in sd["co"]], sd["tri"].tolist())
+    W = BARY[:1] if nsamples <= 1 else BARY
+    idx = np.where(missing)[0]
+    pts = np.einsum("sk,fkc->fsc", W, d["co"][d["tri"][idx]])
+    gaps = []
+    for i, f in enumerate(idx):
+        for s in range(len(W)):
+            loc, _, j, dist = bvh.find_nearest(Vector(pts[i, s]))
+            if j is not None:
+                rgb[f, s] = face_rgb[j]
+                gaps.append(dist)
+    size = float(np.ptp(d["co"], axis=0).max())
+    med = float(np.median(gaps)) if gaps else float("inf")
+    if med > 0.01 * size:
+        warn("--colour-from: %s does not line up with the input (median gap %.1f%% of the model size): "
+             "is it the same model, exported the same way?" % (os.path.basename(path), 100 * med / size))
+    bpy.data.objects.remove(src)
+    kinds = dict(kinds)
+    kinds.pop("none (default role)", None)
+    kinds["colour from " + os.path.basename(path)] = int(len(idx))
+    left = int(np.isnan(rgb[:, 0, 0]).sum())
+    if left:
+        kinds["none (default role)"] = left
+    tl.log("colour from %s: %d faces, median gap %.2f mm" % (os.path.basename(path), len(idx), med * 1000))
     return rgb, kinds
 
 
@@ -935,6 +999,8 @@ def main():
     pal = tl.Palette(pj["roles"], spec["colour"])
     default_role = roles.index(spec["colour"]["default_role"] or roles[0])
     rgb, kinds = sample_colours(ob, d, spec["colour"]["samples_per_face"])
+    if a.colour_from:
+        rgb, kinds = colour_from(a.colour_from, d, rgb, kinds, spec, spec["colour"]["samples_per_face"])
     role, lab = classify(rgb, pal, default_role)
     pa, pb = face_pairs(d["tri"], len(d["co"]))
     role = majority(role, pa, pb, R, spec["colour"]["dense_majority_passes"], "majority")

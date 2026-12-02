@@ -17,8 +17,10 @@ Options:
   --seed N         noise seed (default 7)
   --meshopt        also write <name>_meshopt.glb, compressed with glTF Transform (EXT_meshopt_compression)
   --segmented      write <name>_segmented.glb instead: one closed mesh per original part with generic
-                   names (mesh_0, mesh_1, ... in shuffled order), as Tripo's part segmentation returns,
-                   plus <name>_segmented.spec.json mapping those names to parts
+                   names (mesh_0, mesh_1, ... in shuffled order) and no texture, as Tripo's part
+                   generation returns it (it only runs with texture off), plus
+                   <name>_segmented.spec.json mapping those names to parts. Its colours come from the
+                   plain fixture made with the same --yaw (convert.py --colour-from <name>.glb)
   --out DIR        output folder (default tools/blender/tripo/build/fixtures)
 """
 import argparse
@@ -180,15 +182,18 @@ def add_noise(img, seed):
     img.pack()
 
 
-def export(objs, path):
+def export(objs, path, textured=True):
+    for o in objs:
+        o.data.validate()   # the remesh-and-collapse can leave a degenerate face the exporter warns about
     bk.select(objs, objs[0])
     kw = {}
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     if "export_image_quality" in props:
         kw["export_image_quality"] = 90
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
-                              export_yup=True, export_texcoords=True, export_normals=True,
-                              export_materials="EXPORT", export_image_format="JPEG", export_animations=False,
+                              export_yup=True, export_texcoords=textured, export_normals=True,
+                              export_materials="EXPORT" if textured else "NONE", export_image_format="JPEG",
+                              export_animations=False,
                               export_cameras=False, export_lights=False, export_extras=False,
                               export_draco_mesh_compression_enable=False, **kw)
     tl.log("wrote %s (%.0f kB)" % (path, os.path.getsize(path) / 1024))
@@ -280,13 +285,14 @@ def main():
             mapping["mesh_%d" % new_i] = part
         bpy.data.objects.remove(dense)
         out = os.path.join(a.out, name + "_segmented.glb")
-        export(objs, out)
+        export(objs, out, textured=False)
         raw = tl.load_json(os.path.join(tl.SPECS, name + ".json"))
         raw["parts"]["mesh_names"] = mapping
-        raw["tripo"]["notes"] = "test fixture: segmented copy of the scripted model (make_fixture.py --segmented)"
+        raw["tripo"]["notes"] = ("test fixture: untextured segmented copy of the scripted model "
+                                 "(make_fixture.py --segmented); colours from %s.glb" % name)
         with open(os.path.join(a.out, name + "_segmented.spec.json"), "w") as f:
             json.dump(raw, f, indent=1)
-        info.update(segmented=True, mesh_names=mapping)
+        info.update(segmented=True, textured=False, colour_from=name + ".glb", mesh_names=mapping)
         with open(os.path.join(a.out, name + "_segmented.fixture.json"), "w") as f:
             json.dump(info, f, indent=1)
         return

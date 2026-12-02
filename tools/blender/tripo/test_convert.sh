@@ -10,8 +10,10 @@
 #   - at least 90 % of its faces have the role of the scripted model's nearest face
 #   - the guessed yaw is the one that undoes the fixture's turn
 # and two input variants: the gloop fixture compressed with meshopt, converted with --decode always (the
-# glTF Transform decode path), and a segmented player (one mesh per part, generic names) converted through
-# the spec's mesh-name mapping, which must put at least 90 % of faces on the scripted model's part.
+# glTF Transform decode path), and a segmented player (one untextured mesh per part, generic names, as
+# Tripo's part generation returns it) converted through the spec's mesh-name mapping with its colours
+# taken from the textured fixture (--colour-from), which must put at least 90 % of faces on the
+# scripted model's part and pass the same role check.
 #
 #   bash tools/blender/tripo/test_convert.sh              # gloop, player, stringer and the two variants
 #   bash tools/blender/tripo/test_convert.sh --all        # all eight characters
@@ -117,11 +119,13 @@ EOF
     echo "== fixture player, segmented"
     if step "$OUT/fixture_player_segmented.log" "$HERE/make_fixture.py" -- player --yaw "${YAW[player]}" --segmented &&
        convert_and_check player_segmented player "$FIX/player_segmented.glb" "$FIX/player_segmented.fixture.json" \
-         --spec "$FIX/player_segmented.spec.json"; then
+         --spec "$FIX/player_segmented.spec.json" --colour-from "$FIX/player.glb"; then
       python3 - "$OUT/player_segmented/compare.json" "$OUT/player_segmented/convert_report.json" <<'EOF' || FAILS=$((FAILS + 1))
 import json, sys
 r = json.load(open(sys.argv[1]))
 rep = json.load(open(sys.argv[2]))
+if not any(k.startswith("colour from") for k in rep["colour"]["sources"]):
+    sys.exit("segmented input: colours did not come from --colour-from: %s" % rep["colour"]["sources"])
 by_name = rep["parts"]["by_mesh_name"]
 total = sum(rep["parts"]["faces_per_part"].values())
 if by_name < 0.99 * total:

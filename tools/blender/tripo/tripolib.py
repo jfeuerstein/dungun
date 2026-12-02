@@ -144,6 +144,8 @@ def validate(spec):
     ps = spec["parts"]
     if ps["default"] not in parts + ["nearest"]:
         bad.append("parts.default %r is not a part (or 'nearest')" % ps["default"])
+    if ps["default"] == "nearest" and not ps["regions"]:
+        bad.append("parts.default 'nearest' needs regions to be near to")
     for k, v in ps["mesh_names"].items():
         if v not in parts:
             bad.append("parts.mesh_names[%r] = %r is not a part" % (k, v))
@@ -300,7 +302,9 @@ def gltf_json(path):
 
 
 def compression(path):
-    """Compression and quantization extensions a glTF file uses (empty when it is plain)."""
+    """Compression and quantization extensions a glTF file uses (empty when it is plain, or not glTF)."""
+    if os.path.splitext(path)[1].lower() not in (".glb", ".gltf"):
+        return []
     g = gltf_json(path)
     used = set(g.get("extensionsUsed", [])) | set(g.get("extensionsRequired", []))
     return sorted(e for e in used if e in COMPRESSION_EXT + QUANTIZATION_EXT)
