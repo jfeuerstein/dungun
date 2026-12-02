@@ -6,6 +6,8 @@ describe('settings', () => {
     expect(cleanSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(cleanSettings({ shake: 5, flash: -1, sfx: 'loud', scale: 3, haptics: 'yes' })).toEqual({ ...DEFAULT_SETTINGS, shake: 1, flash: 0 });
     expect(cleanSettings({ shake: 0.3, scale: 1.25, ink: false }).scale).toBe(1.25);
+    expect(cleanSettings({ hand: 'left' }).hand).toBe('left');
+    expect(cleanSettings({ hand: 'up' }).hand).toBe('right');
   });
 
   it('steps the render scale down to a floor', () => {

@@ -99,6 +99,7 @@ async function boot(): Promise<void> {
     COMFORT.flash = settings.flash;
     audio.setVolumes(settings.sfx, settings.music);
     if (!params.e2e) view.setMaxPixelRatio(settings.scale);
+    uiRoot.classList.toggle('left', settings.hand === 'left');
   };
   applySettings();
   const frameWatch = new FrameWatch();
@@ -611,7 +612,7 @@ async function boot(): Promise<void> {
               kills: run.kills,
             }
           : undefined,
-        ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen, paused: pause.isOpen, settings: settingsSheet.isOpen, shake: settings.shake },
+        ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen, paused: pause.isOpen, settings: settingsSheet.isOpen, shake: settings.shake, pauseSide: hud.pauseChip.getBoundingClientRect().left < window.innerWidth / 2 ? 'left' : 'right' },
       };
       return out;
     },

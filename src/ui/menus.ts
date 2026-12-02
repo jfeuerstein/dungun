@@ -1,6 +1,6 @@
 /**
  * The pause sheet (resume, settings, abandon the run / leave the lab) and the settings sheet (shake and
- * flash sliders, volumes, haptics, ink lines, render scale, automatic quality).
+ * flash sliders, haptics, playing thumb, volumes, ink lines, render scale, automatic quality).
  */
 import type { Settings } from '../app/settings';
 import { el } from './dom';
@@ -73,6 +73,24 @@ export class SettingsSheet {
     slider('Screen shake', 'shake');
     slider('Hit flashes', 'flash');
     toggle('Haptic ticks', 'haptics', 'Best effort on iPhone (iOS 18 or later).');
+    const hand = el('div', 'hd-setrow');
+    hand.appendChild(el('span', '', 'Playing thumb'));
+    const hands = el('div', 'hd-row');
+    for (const [v, label] of [
+      ['left', 'LEFT'],
+      ['right', 'RIGHT'],
+    ] as const) {
+      const t = el('button', 'hd-tile small' + (s.hand === v ? ' on' : ''));
+      t.dataset.hd = `set-hand-${v}`;
+      t.append(el('div', 'hd-tile-name', label));
+      t.onclick = () => {
+        this.set({ ...this.get(), hand: v });
+        this.render();
+      };
+      hands.appendChild(t);
+    }
+    hand.appendChild(hands);
+    b.appendChild(hand);
     b.appendChild(el('div', 'hd-sec', 'Sound'));
     slider('Effects', 'sfx');
     slider('Music', 'music');

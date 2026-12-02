@@ -18,9 +18,11 @@ export interface Settings {
   scale: number;
   /** Let the game lower the render scale when frames run long. */
   autoQuality: boolean;
+  /** Which thumb plays: the pause button and sheet buttons sit on that side. */
+  hand: 'right' | 'left';
 }
 
-export const DEFAULT_SETTINGS: Settings = { shake: 1, flash: 1, sfx: 0.9, music: 0.55, haptics: true, ink: true, scale: 2, autoQuality: true };
+export const DEFAULT_SETTINGS: Settings = { shake: 1, flash: 1, sfx: 0.9, music: 0.55, haptics: true, ink: true, scale: 2, autoQuality: true, hand: 'right' };
 
 const KEY = 'hd.settings';
 const clamp01 = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
@@ -37,6 +39,7 @@ export function cleanSettings(raw: unknown): Settings {
     ink: typeof r.ink === 'boolean' ? r.ink : DEFAULT_SETTINGS.ink,
     scale,
     autoQuality: typeof r.autoQuality === 'boolean' ? r.autoQuality : DEFAULT_SETTINGS.autoQuality,
+    hand: r.hand === 'left' ? 'left' : 'right',
   };
 }
 

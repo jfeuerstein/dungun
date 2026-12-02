@@ -26,12 +26,10 @@ export class Hud {
     this.dodge = el('div', 'hd-dodge ready');
     this.frameChip = el('button', 'hd-chip');
     this.buildChip = el('button', 'hd-chip', 'BUILD');
-    this.buildChip.style.marginLeft = '0';
     this.buildChip.dataset.hd = 'buildChip';
     this.relicChip = el('div', 'hd-chip hd-relic');
     this.relicChip.style.display = 'none';
     this.pauseChip = el('button', 'hd-chip', 'II');
-    this.pauseChip.style.marginLeft = '0';
     this.pauseChip.dataset.hd = 'pause';
     bar.append(this.hearts, this.relicChip, this.frameChip, this.buildChip, this.dodge, this.pauseChip);
     this.el.appendChild(bar);
