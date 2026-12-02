@@ -137,19 +137,22 @@ These prove the mechanics hold. Whether it feels good is only ever settled on th
 Each milestone ends with a green gate, a PR to `main`, a deploy, a tag, and a short test script in
 `docs/PLAYTEST.md`. Work on the next milestone starts straight away; gate feedback is folded in.
 
-### M0 — Foundations `[ ]`
+### M0 — Foundations `[x]`
 
-- [ ] Seed `main`; scaffold ported from Shmoove (Vite, strict TS, ESLint purity rules, Vitest,
+- [x] Seed `main`; scaffold ported from Shmoove (Vite, strict TS, ESLint purity rules, Vitest,
       Playwright e2e, perf harness, `npm run gate`)
-- [ ] PWA shell: manifest, icons, service worker, update prompt, iOS meta, safe areas, rotate card,
+- [x] PWA shell: manifest, icons, service worker, update prompt, iOS meta, safe areas, rotate card,
       audio unlock and session handling
-- [ ] Pages workflow; cloud environment setup script (dependencies, Blender)
-- [ ] Asset pipeline: glTF loader with stand-ins, audio loader, `assets/LICENSES.md`, Blender tooling hook
-- [ ] `CLAUDE.md`, `docs/DESIGN.md` (snapshot plus the decisions above), `docs/DECISIONS.md`,
-      `docs/PLAYTEST.md`, agent definitions
+- [x] Pages workflow (deploys on push to `main`) and a checks workflow on every push
+- [x] Asset pipeline: glTF loader with stand-ins, audio loader, Blender tooling via the Blender skill
+- [x] Sable look v0: flat two-tone ink material, depth + normal ink lines, paper grain
+- [x] Feel lab room from the kit, player walking and dodging (floating stick, flick)
+- [x] `CLAUDE.md`, `docs/DESIGN.md`, `docs/ART.md`, `docs/DECISIONS.md`, `docs/PLAYTEST.md`, agent definitions
+- [~] Blender models and CC0 audio (in progress in parallel; stand-ins until they land)
 
 **Exit:** gate green; the app installs to the home screen from the Pages URL, runs offline, and
-shows an empty room at a steady 60 fps on the test phone.
+shows an empty room at a steady 60 fps on the test phone. *Gate green; the phone checks are the
+owner's (docs/PLAYTEST.md, M0).*
 
 ### M1 — Feel lab `[ ]`
 
