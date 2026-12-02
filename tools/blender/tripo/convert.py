@@ -402,6 +402,7 @@ def normalized(p, frame):
 class Region:
     def __init__(self, r, spec, parts, roles):
         self.part = parts.index(r["part"])
+        pj_part = spec["_parts"]["parts"][self.part]
         self.name = r["part"]
         self.match = r.get("match", "box")
         self.shape = r.get("shape", "box")
@@ -409,6 +410,14 @@ class Region:
         self.roles = None if r.get("roles") is None else np.array([roles.index(x) for x in r["roles"]])
         self.min_overlap = float(r.get("min_overlap", 0.3))
         self.split_overlap = float(r.get("split_overlap", 0.2))
+        # the limb's axis in normalized coordinates: from its joint to the corner of its (first) box
+        # farthest from the joint, used to split merged limbs
+        rb = spec["ref_box_cm"]
+        lo, hi = np.array(rb["lo"], float), np.array(rb["hi"], float)
+        piv = (np.array(pj_part["pivot_cm"], float) - [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]) / (hi - lo)
+        blo, bhi = self.boxes[0]
+        corners = np.array([[x, y, z] for x in (blo[0], bhi[0]) for y in (blo[1], bhi[1]) for z in (blo[2], bhi[2])])
+        self.axis = (piv, corners[np.linalg.norm((corners - piv) * (hi - lo), axis=1).argmax()])
 
     def inside(self, n):
         m = np.zeros(len(n), bool)
@@ -441,9 +450,10 @@ def make_regions(spec, parts, roles):
 
 
 def yaw_score(co, yaw, spec, regions, role, area, allowed, default):
-    """How well the input fits the spec when turned by yaw: the share of surface (by area) whose role is
-    one its part may carry, with faces given to parts by plain first-match over the regions (no role
-    filters, so a misplaced eye or cape shows up as a disallowed role)."""
+    """How well the input fits the spec when turned by yaw: the share of surface (by area) that lands in a
+    region whose part may carry the face's role, with faces given to parts by plain first-match over the
+    regions (no role filters, so a misplaced eye or cape shows up as a disallowed role, and a body turned
+    sideways leaves faces outside every region)."""
     p, info = placement(co, yaw, spec)
     cen, _ = tri_geometry(p, spec["_tri"])
     n = normalized(cen, info["frame"])
@@ -451,15 +461,15 @@ def yaw_score(co, yaw, spec, regions, role, area, allowed, default):
     for r in regions:
         m = (part < 0) & r.inside(n)
         part[m] = r.part
-    if default is not None:
-        part[part < 0] = default
-    ok = part >= 0
+    if default is not None and not any(r.part == default for r in regions):
+        part[part < 0] = default        # the default part is "everything else"; with a region of its own,
+    ok = part >= 0                      # a face outside every region is a miss (the shape does not fit)
     ok[ok] = allowed[part[ok], role[ok]]
     return float((area * ok).sum() / area.sum())
 
 
 # ---------------------------------------------------------------------------------------------- parts
-def assign_parts(d, n, role, area, pa, pb, src_names, spec, parts, regions, allowed):
+def assign_parts(d, n, ext, role, area, pa, pb, src_names, spec, parts, regions):
     F = len(n)
     P = len(parts)
     ps = spec["parts"]
@@ -476,7 +486,7 @@ def assign_parts(d, n, role, area, pa, pb, src_names, spec, parts, regions, allo
             j = i
             while j < len(regions) and regions[j].match == "island":
                 j += 1
-            stats["merged_islands"] += islands(regions[i:j], part, n, role, area, pa, pb)
+            stats["merged_islands"] += islands(regions[i:j], part, n, role, area, pa, pb, ext)
             i = j
         else:
             r = regions[i]
@@ -519,10 +529,10 @@ def assign_parts(d, n, role, area, pa, pb, src_names, spec, parts, regions, allo
     return part, stats
 
 
-def islands(group, part, n, role, area, pa, pb):
+def islands(group, part, n, role, area, pa, pb, ext):
     """Island matching for limbs: the faces still unclaimed (with a role some rule of the group accepts)
     fall apart into connected pieces once the core parts are claimed; each piece goes whole to the part
-    whose box holds most of it. A piece that fills two boxes (merged limbs) is split box by box."""
+    whose box holds most of it. A piece that fills two boxes (merged limbs) is split by split_piece."""
     F = len(part)
     accept = np.zeros(F, bool)
     for r in group:
@@ -546,18 +556,30 @@ def islands(group, part, n, role, area, pa, pb):
         if len(strong) < 2:
             part[faces] = group[best].part
             continue
-        sub = n[faces]
-        got = np.full(len(faces), -1)
-        for g in strong:
-            got[(got < 0) & group[g].inside(sub)] = group[g].part
-        rest = got < 0
-        if rest.any():
-            D = np.stack([group[g].dist(sub[rest]) for g in strong], 1)
-            got[rest] = np.array([group[strong[k]].part for k in D.argmin(1)], np.int64)
-        part[faces] = got
-        merged.append([group[g].name for g in strong])
-        warn("one connected piece covers %s (merged limbs?): split it box by box" % ", ".join(merged[-1]))
+        part[faces] = split_piece(faces, [group[g] for g in strong], n, ext)
+        names = [group[g].name for g in strong]
+        if names not in merged:
+            merged.append(names)
+            warn("one connected piece covers %s (merged limbs?): split it where the limbs meet" % ", ".join(names))
     return merged
+
+
+def split_piece(faces, members, n, ext):
+    """Split one connected piece among several limbs (two legs that touch near the hip): each face joins
+    the limb whose axis, from its joint (pivot_cm) to the far end of its box, passes closest. A mostly
+    horizontal limb (a spider's leg) is measured in the top view, where its arch disappears; a hanging one
+    (an arm) in 3D. Distances are in metres, so the model's proportions do not bend them."""
+    p = n[faces] * ext
+    D = []
+    for m in members:
+        a, b = m.axis[0] * ext, m.axis[1] * ext
+        d = b - a
+        flat_ = np.hypot(d[0], d[1]) > abs(d[2])
+        keep = [0, 1] if flat_ else [0, 1, 2]
+        pa_, da = p[:, keep] - a[keep], d[keep]
+        t = np.clip(pa_ @ da / max(float(da @ da), 1e-12), 0.0, 1.0)
+        D.append(np.linalg.norm(pa_ - t[:, None] * da[None, :], axis=1))
+    return np.array([members[k].part for k in np.stack(D, 1).argmin(1)], np.int64)
 
 
 def tidy(part, pa, pb, area, keep, P, rounds=3):
@@ -604,6 +626,26 @@ def mesh_from_arrays(name, co, tri):
     return me
 
 
+def straighten(co, ring, iters=4):
+    """A cut follows the dense mesh's edges, so its rim zig-zags, and a decimator spends triangles keeping
+    a zig-zag. When the rim is nearly flat (a cut along a region box), move its vertices onto their best
+    plane and relax them along the ring: the rim becomes the clean section through the surface (moving
+    vertices by less than a dense triangle) and reduces to a few long edges. Curved rims are left alone."""
+    if len(ring) < 6:
+        return
+    p = co[ring]
+    c = p.mean(0)
+    _, sv, vt = np.linalg.svd(p - c, full_matrices=False)
+    nrm = vt[2]
+    size = float(np.ptp(p, axis=0).max())
+    if size <= 0 or np.sqrt(np.mean(((p - c) @ nrm) ** 2)) > 0.08 * size:
+        return
+    for _ in range(iters):
+        p = p - np.outer((p - c) @ nrm, nrm)
+        p = 0.5 * p + 0.25 * (np.roll(p, 1, 0) + np.roll(p, -1, 0))
+    co[ring] = p - np.outer((p - c) @ nrm, nrm)
+
+
 def cap_holes(co, tri, role):
     """Close every open loop with a fan of triangles to the loop's centroid. Loops are traced along the
     open half-edges (each runs against its face's winding, so the caps wind like their neighbours and
@@ -638,6 +680,7 @@ def cap_holes(co, tri, role):
         if int(ends[loop[-1]]) != int(starts[loop[0]]):
             unclosed += len(loop)
             continue
+        straighten(co, starts[loop])
         c = nv + len(new_co)
         new_co.append(co[starts[loop]].mean(0))
         new_tri += [[int(starts[k]), int(ends[k]), c] for k in loop]
@@ -656,20 +699,39 @@ def dense_part(name, co, tri, role, lab, pal):
     keep = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])
     tri, role, lab = tri[keep], role[keep], lab[keep]
     used, inv = np.unique(tri, return_inverse=True)
-    v, t = co[used], inv.reshape(-1, 3)
+    v, t = co[used].copy(), inv.reshape(-1, 3)
     n0 = len(t)
     v, t, r, caps, left = cap_holes(v, t, role)
     lb = np.concatenate([lab, pal.role_lab[r[n0:]]]) if len(r) > n0 else lab
-    return {"co": v, "tri": t, "role": r, "lab": lb, "caps": caps, "open_edges": left}
+    return {"co": v, "tri": t, "role": r, "lab": lb, "caps": caps, "open_edges": left, "n_surface": n0}
 
 
-def reduce_part(name, dp, target):
+def reduce_part(name, dp, target, boundary_weight, rim_weight):
     """Collapse-decimate the closed part to at most `target` triangles (retrying with a smaller ratio until
-    it fits), then weld and drop slivers."""
+    it fits), then weld and drop slivers. Vertices where two roles meet, and the rim where the part was cut
+    from its neighbour, get a low decimation weight (weight 0 never collapses, 1 collapses freely), so
+    small colour features (knees, eye slits) and the joints between parts survive the reduction."""
     me0 = mesh_from_arrays("low_" + name, dp["co"], dp["tri"])
     ob = bpy.data.objects.new("low_" + name, me0)
     bpy.context.scene.collection.objects.link(ob)
     n0 = len(dp["tri"])
+    nv = len(dp["co"])
+    rmin = np.full(nv, 1 << 30)
+    rmax = np.full(nv, -1)
+    for k in range(3):
+        np.minimum.at(rmin, dp["tri"][:, k], dp["role"])
+        np.maximum.at(rmax, dp["tri"][:, k], dp["role"])
+    w = np.ones(nv)
+    if dp["n_surface"] < len(dp["tri"]):
+        cap = np.zeros(nv, bool)
+        cap[dp["tri"][dp["n_surface"]:].ravel()] = True
+        surf = np.zeros(nv, bool)
+        surf[dp["tri"][:dp["n_surface"]].ravel()] = True
+        w[cap & surf] = rim_weight
+    w[rmin != rmax] = np.minimum(w[rmin != rmax], boundary_weight)
+    vg = ob.vertex_groups.new(name="keep")
+    for val in np.unique(w):
+        vg.add(np.where(w == val)[0].tolist(), float(val), "REPLACE")
     ratio = min(1.0, target / max(n0, 1))
     deps = bpy.context.evaluated_depsgraph_get()
     best = None
@@ -679,6 +741,7 @@ def reduce_part(name, dp, target):
         m = ob.modifiers.new("decimate", "DECIMATE")
         m.ratio = ratio
         m.use_collapse_triangulate = True
+        m.vertex_group = "keep"
         deps.update()
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(deps), depsgraph=deps)
         ob.modifiers.clear()
@@ -730,7 +793,8 @@ def budget(dense_parts, parts, spec, max_tris):
 
 def transfer_roles(ob, dp, R):
     """Role and Lab colour of each reduced face from the dense part: the nearest dense face at the face's
-    centre and three inner points vote (centre breaks ties)."""
+    centre and three inner points vote (centre breaks ties). Faces on a cap (inside the model, seen only
+    when a joint opens) carry the role of the faces around the cut, and are counted for the report."""
     me = ob.data
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
@@ -743,6 +807,7 @@ def transfer_roles(ob, dp, R):
     F = len(tri)
     votes = np.zeros((F, R))
     labsum = np.zeros((F, 3))
+    cap = np.zeros(F, bool)
     for f in range(F):
         for s in range(len(BARY)):
             hit = bvh.find_nearest(Vector(pts[f, s]))
@@ -750,8 +815,10 @@ def transfer_roles(ob, dp, R):
                 continue
             votes[f, dp["role"][hit[2]]] += 1.0 + (0.01 if s == 0 else 0.0)
             labsum[f] += dp["lab"][hit[2]]
+            if s == 0:
+                cap[f] = hit[2] >= dp["n_surface"]
     n = np.maximum(votes.round().sum(1), 1)[:, None]
-    return co, tri, votes.argmax(1), labsum / n
+    return co, tri, votes.argmax(1), labsum / n, cap
 
 
 def set_materials(ob, role, roles, mats):
@@ -917,7 +984,7 @@ def main():
     # parts
     cen, area = tri_geometry(co, d["tri"])
     n = normalized(cen, pinfo["frame"])
-    part, pstats = assign_parts(d, n, role, area, pa, pb, src_names, spec, parts, regions, allowed)
+    part, pstats = assign_parts(d, n, pinfo["frame"][1], role, area, pa, pb, src_names, spec, parts, regions)
     REPORT["parts"] = pstats
     tl.log("parts: %s" % ", ".join("%s %d" % kv for kv in pstats["faces_per_part"].items()))
     lap("parts")
@@ -937,8 +1004,8 @@ def main():
     mats = hd.materials(pj["roles"])
     low = []
     for k, pname in enumerate(parts):
-        lob = reduce_part(pname, dense[k], int(targets[k]))
-        lco, ltri, lrole, llab = transfer_roles(lob, dense[k], R)
+        lob = reduce_part(pname, dense[k], int(targets[k]), spec["mesh"]["boundary_weight"], spec["mesh"]["rim_weight"])
+        lco, ltri, lrole, llab, lcap = transfer_roles(lob, dense[k], R)
         if spec["colour"]["enforce_part_roles"]:
             bad = ~allowed[k, lrole]
             if bad.any():
@@ -946,10 +1013,11 @@ def main():
         lpa, lpb = face_pairs(ltri, len(lco))
         rare = np.bincount(lrole, minlength=R) < 4
         lrole = majority(lrole, lpa, lpb, R, spec["colour"]["majority_passes"], "speckle", protect=rare)
-        low.append({"part": k, "ob": lob, "role": lrole, "lab": llab})
+        low.append({"part": k, "ob": lob, "role": lrole, "lab": llab, "cap_tris": int(lcap.sum())})
     ensure_roles(low, roles, pal, allowed, spec["colour"]["min_role_faces"])
     for item in low:
         set_materials(item["ob"], item["role"], roles, mats)
+        item["ob"].data.validate()   # a collapsed sliver can leave two faces on the same three vertices
     lap("reduce")
 
     keep = {item["ob"].name for item in low}
@@ -964,7 +1032,8 @@ def main():
     tris = {p: len(objs[p].data.polygons) for p in parts}
     REPORT["tris"] = {"total": sum(tris.values()), "max": pj["max_tris"], "per_part": tris,
                       "targets": {p: int(t) for p, t in zip(parts, targets)},
-                      "caps": {p: dp["caps"] for p, dp in zip(parts, dense)}}
+                      "caps": {p: dp["caps"] for p, dp in zip(parts, dense)},
+                      "cap_tris": {parts[item["part"]]: item["cap_tris"] for item in low}}
     R_all = np.zeros(R)
     for item in low:
         R_all += np.bincount(item["role"], minlength=R)

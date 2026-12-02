@@ -1,0 +1,93 @@
+{
+  "character": "sparkeel",
+  "parts_json": "tools/blender/characters/sparkeel/parts.json",
+  "tripo": {
+    "task_id": null,
+    "prompt": null,
+    "request": null,
+    "source_glb": null,
+    "notes": "",
+    "suggested_prompt": "a floating eel built from six barrel segments that pinch at every joint, each carrying a V-pair of electric-yellow lightning-bolt conductors on its back, swept conductor fins behind the head, glowing yellow eyes, a cross-shaped tail paddle. stylised low-poly game character, chunky readable silhouette, flat matte colours with no texture detail, standing in a neutral pose, facing the camera, plain background"
+  },
+  "orient": {"yaw_deg": 0, "auto_yaw": false, "auto_yaw_margin": 0.02},
+  "scale": {"mode": "height", "size_tol": 0.15},
+  "ref_box_cm": {"lo": [-24.55, -80.0, 19.5], "hi": [24.55, 80.0, 59.8]},
+  "mesh": {
+    "merge_dist_rel": 1e-05,
+    "min_dense_tris": 20000,
+    "tri_target": 0.9,
+    "min_part_tris": 24,
+    "part_tri_weights": {},
+    "area_exponent": 0.8,
+    "boundary_weight": 1.0,
+    "rim_weight": 1.0
+  },
+  "colour": {
+    "lightness_weight": 0.75,
+    "weights": {},
+    "anchors": {},
+    "samples_per_face": 4,
+    "dense_majority_passes": 2,
+    "majority_passes": 1,
+    "default_role": "pal_body",
+    "enforce_part_roles": true,
+    "min_role_faces": 2
+  },
+  "parts": {
+    "default": "nearest",
+    "reach": 0.06,
+    "island_keep": 0.25,
+    "mesh_names": {},
+    "regions": [
+      {
+        "part": "fin_L",
+        "box": [[0.099, -0.355, -0.005], [0.598, -0.195, 0.417]],
+        "roles": ["pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "fin_R",
+        "box": [[-0.598, -0.355, -0.005], [-0.099, -0.195, 0.417]],
+        "roles": ["pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg0",
+        "box": [[-0.39, -0.53, -0.094], [0.39, -0.32, 0.814]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg1",
+        "box": [[-0.373, -0.392, -0.119], [0.373, -0.176, 1.119]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg2",
+        "box": [[-0.352, -0.249, -0.094], [0.352, -0.033, 1.099]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg3",
+        "box": [[-0.322, -0.105, -0.057], [0.322, 0.111, 1.002]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg4",
+        "box": [[-0.291, 0.039, -0.02], [0.291, 0.255, 0.903]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      },
+      {
+        "part": "seg5",
+        "box": [[-0.342, 0.182, -0.032], [0.342, 0.53, 0.752]],
+        "roles": ["pal_body", "pal_belly", "pal_fin"],
+        "note": "parts.json box + 4.8 cm"
+      }
+    ]
+  },
+  "plan_note": "the fins are the yellow faces at seg1's sides; the segments are slices along the body, and faces between slices go to the nearest"
+}

@@ -1,0 +1,57 @@
+{
+  "character": "gloop",
+  "parts_json": "tools/blender/characters/gloop/parts.json",
+  "tripo": {
+    "task_id": null,
+    "prompt": null,
+    "request": null,
+    "source_glb": null,
+    "notes": "",
+    "suggested_prompt": "a slime caught mid-split: two overlapping domes meet in a deep crease (pinched waist), each with its own nucleus and its own eye. stylised low-poly game character, chunky readable silhouette, flat matte colours with no texture detail, standing in a neutral pose, facing the camera, plain background"
+  },
+  "orient": {"yaw_deg": 0, "auto_yaw": false, "auto_yaw_margin": 0.02},
+  "scale": {"mode": "height", "size_tol": 0.15},
+  "ref_box_cm": {"lo": [-40.0, -40.0, 0], "hi": [40.0, 40.0, 60]},
+  "mesh": {
+    "merge_dist_rel": 1e-05,
+    "min_dense_tris": 20000,
+    "tri_target": 0.9,
+    "min_part_tris": 24,
+    "part_tri_weights": {},
+    "area_exponent": 0.8,
+    "boundary_weight": 1.0,
+    "rim_weight": 1.0
+  },
+  "colour": {
+    "lightness_weight": 0.75,
+    "weights": {},
+    "anchors": {},
+    "samples_per_face": 4,
+    "dense_majority_passes": 2,
+    "majority_passes": 1,
+    "default_role": "pal_body",
+    "enforce_part_roles": true,
+    "min_role_faces": 2
+  },
+  "parts": {
+    "default": "body",
+    "reach": 0.06,
+    "island_keep": 0.25,
+    "mesh_names": {},
+    "regions": [
+      {
+        "part": "eye_L",
+        "box": [[0.095, -0.503, 0.41], [0.28, -0.372, 0.723]],
+        "roles": ["pal_eye"],
+        "note": "parts.json box + 2.4 cm"
+      },
+      {
+        "part": "eye_R",
+        "box": [[-0.28, -0.503, 0.41], [-0.095, -0.372, 0.723]],
+        "roles": ["pal_eye"],
+        "note": "parts.json box + 2.4 cm"
+      }
+    ]
+  },
+  "plan_note": ""
+}

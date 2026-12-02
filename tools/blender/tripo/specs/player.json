@@ -1,0 +1,89 @@
+{
+  "character": "player",
+  "parts_json": "tools/blender/characters/player/parts.json",
+  "tripo": {
+    "task_id": null,
+    "prompt": null,
+    "request": null,
+    "source_glb": null,
+    "notes": "",
+    "suggested_prompt": "player. stylised low-poly game character, chunky readable silhouette, flat matte colours with no texture detail, standing in a neutral pose, facing the camera, plain background"
+  },
+  "orient": {"yaw_deg": 0, "auto_yaw": false, "auto_yaw_margin": 0.02},
+  "scale": {"mode": "height", "size_tol": 0.15},
+  "ref_box_cm": {"lo": [-40.0, -26.0, 0], "hi": [40.0, 30.0, 120]},
+  "mesh": {
+    "merge_dist_rel": 1e-05,
+    "min_dense_tris": 20000,
+    "tri_target": 0.9,
+    "min_part_tris": 24,
+    "part_tri_weights": {},
+    "area_exponent": 0.8,
+    "boundary_weight": 1.0,
+    "rim_weight": 1.0
+  },
+  "colour": {
+    "lightness_weight": 0.75,
+    "weights": {},
+    "anchors": {},
+    "samples_per_face": 4,
+    "dense_majority_passes": 2,
+    "majority_passes": 1,
+    "default_role": "pal_cloth",
+    "enforce_part_roles": true,
+    "min_role_faces": 2
+  },
+  "parts": {
+    "default": "body",
+    "reach": 0.06,
+    "island_keep": 0.25,
+    "mesh_names": {},
+    "regions": [
+      {
+        "part": "leg_L",
+        "box": [[-0.02, -0.386, -0.03], [0.27, 0.207, 0.382]],
+        "roles": ["pal_dark", "pal_glove"],
+        "note": "parts.json box + 3.6 cm"
+      },
+      {
+        "part": "leg_R",
+        "box": [[-0.27, -0.386, -0.03], [0.02, 0.207, 0.382]],
+        "roles": ["pal_dark", "pal_glove"],
+        "note": "parts.json box + 3.6 cm"
+      },
+      {
+        "part": "head",
+        "box": [[-0.275, -0.5, 0.6], [0.275, 0.312, 1.0]],
+        "roles": ["pal_cloth", "pal_mask", "pal_dark"],
+        "note": "parts.json box"
+      },
+      {
+        "part": "cape",
+        "box": [[-0.333, 0.043, 0.32], [0.333, 0.564, 0.68]],
+        "roles": ["pal_cloth", "pal_trim"],
+        "note": "parts.json box + 3.6 cm"
+      },
+      {
+        "part": "body",
+        "box": [[-0.275, -0.304, 0.283], [0.275, 0.214, 0.65]],
+        "roles": ["pal_tunic", "pal_dark", "pal_trim"],
+        "note": "parts.json box"
+      },
+      {
+        "part": "arm_L",
+        "match": "island",
+        "box": [[0.113, -0.276, 0.251], [0.545, 0.165, 0.666]],
+        "roles": ["pal_tunic", "pal_glove"],
+        "note": "parts.json box + 3.6 cm"
+      },
+      {
+        "part": "arm_R",
+        "match": "island",
+        "box": [[-0.545, -0.276, 0.251], [-0.113, 0.165, 0.666]],
+        "roles": ["pal_tunic", "pal_glove"],
+        "note": "parts.json box + 3.6 cm"
+      }
+    ]
+  },
+  "plan_note": "the hood owns everything from its rim up (no padding down into the cape); the body box is exact so the sleeves come loose from it as two islands"
+}

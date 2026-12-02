@@ -45,6 +45,8 @@ DEFAULTS = {
         "min_part_tris": 24,
         "part_tri_weights": {},         # {"leg_L0": 1.5}: more (or fewer) triangles for a part
         "area_exponent": 0.8,           # budget share grows with part area ** this (small parts get more)
+        "boundary_weight": 1.0,         # decimation weight where two roles meet (0 keeps, 1 collapses freely)
+        "rim_weight": 1.0,              # decimation weight on the rim where a part was cut from its neighbour
     },
     "colour": {
         "lightness_weight": 0.75,       # Lab distance with L scaled by this (textures carry baked shading)
