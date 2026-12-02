@@ -1,0 +1,308 @@
+{
+  "kit": "fungal_hollows",
+  "about": "Numbers for every Fungal Hollows kit piece and prop, in centimetres. build_piece.py turns one entry into assets/models/<name>.glb; nothing in the scripts invents a size. Axes are Blender's: x right, y depth (the room-facing / front side is -y), z up; the origin is each piece's base centre on the floor.",
+  "form_types": {
+    "box": "box [x0,x1,y0,y1,z0,z1]; chamfer {top, bottom, vert}: 45-degree chamfer of the top rim, bottom rim and the vertical edges",
+    "plan": "convex poly_xy extruded over z [z0,z1]; chamfer {top, bottom}",
+    "front": "convex poly_xz (or rect_xz [x0,x1,z0,z1]) extruded over y [y_front, y_back]; chamfer {front, back} chamfers that face's rim",
+    "side": "convex poly_yz extruded over x [x0,x1]; chamfer {ends}",
+    "sweep": "tapered prism along path [[x,y,z],...]; section tri (flat base, ridge up) or n-gon; radius or [width,height] per path point, 0 ends in a point; roles per segment",
+    "lathe": "profile [[r,z],...] turned with `sides` facets about a vertical axis at `at`; roles per band",
+    "mushroom": "open tube stem plus a faceted cap whose lower band (gills) is pal_glow; cap_r and height set the cap profile",
+    "rock": "chunky broken block: box corners of `size` with `cuts` corners sliced off, convex hull, flat bottom on z = at[2]",
+    "rock_ring": "`count` rocks spaced round a circle of `radius`",
+    "log_tepee": "`count` logs (n-gon section) leaning from a foot circle to just past the centre; the top part from `char_from` on takes the second role",
+    "hull": "convex hull of explicit points",
+    "tilt_deg": "optional on any form: Euler XYZ degrees applied about `pivot` after building"
+  },
+  "palette": {
+    "pal_floor": "#3d4a4f",
+    "pal_floor_alt": "#46555a",
+    "pal_wall": "#5a5468",
+    "pal_wall_top": "#7a6f86",
+    "pal_stone": "#8c7b5e",
+    "pal_cap": "#b8a46a",
+    "pal_glow": "#7fc8b0",
+    "pal_wood": "#6a5a48",
+    "pal_dark": "#2a2630",
+    "pal_token": "#e4dccb"
+  },
+  "reserved": "hue 0-35 degrees at saturation above 0.5 is the enemy telegraph colour; no material may use it",
+  "budgets": {"kit": 600, "prop": 300},
+  "tolerance_cm": 1.0,
+  "wall_rhythm_cm": {
+    "plinth": [0, 30], "course_1": [30, 100], "course_2": [100, 165], "course_3": [165, 222], "cap": [222, 240],
+    "plinth_and_cap_front_y": -30, "block_front_y": -27, "block_chamfer": 5, "trim_chamfer": 4
+  },
+  "pieces": {
+    "floor_2m": {
+      "kind": "kit", "size_cm": [200, 200, 20], "z_cm": [-20, 0], "collider": "none",
+      "note": "pinwheel of five flagstones; the walking surface is z = 0; any 90-degree rotation tiles",
+      "meshes": {"floor_2m": {}},
+      "forms": [
+        {"name": "slab_a", "type": "box", "box": [-100, 20, 20, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_b", "type": "box", "box": [20, 100, -20, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_c", "type": "box", "box": [-20, 100, -100, -20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_d", "type": "box", "box": [-100, -20, -100, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "key", "type": "box", "box": [-20, 20, -20, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor_alt"}
+      ]
+    },
+    "floor_2m_b": {
+      "kind": "kit", "size_cm": [200, 200, 20], "z_cm": [-20, 0], "collider": "none",
+      "note": "the pinwheel with two long cracks, a corner crack and a chipped corner; all tops stay at z = 0",
+      "meshes": {"floor_2m_b": {}},
+      "forms": [
+        {"name": "slab_a1", "type": "plan", "poly_xy": [[-100, 20], [-25, 20], [-60, 100], [-100, 100]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_a2", "type": "plan", "poly_xy": [[-25, 20], [20, 20], [20, 100], [-60, 100]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_b1", "type": "plan", "poly_xy": [[20, -20], [100, -20], [100, 100], [62, 100], [20, 48]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_b2", "type": "plan", "poly_xy": [[20, 48], [62, 100], [20, 100]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor_alt"},
+        {"name": "slab_c1", "type": "plan", "poly_xy": [[-20, -100], [60, -100], [35, -20], [-20, -20]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_c2", "type": "plan", "poly_xy": [[60, -100], [78, -100], [100, -78], [100, -20], [35, -20]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "chip", "type": "plan", "poly_xy": [[78, -100], [100, -100], [100, -78]], "z": [-20, 0], "chamfer": {"top": 4}, "role": "pal_floor_alt"},
+        {"name": "slab_d", "type": "box", "box": [-100, -20, -100, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "key", "type": "box", "box": [-20, 20, -20, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor_alt"}
+      ]
+    },
+    "floor_2m_c": {
+      "kind": "kit", "size_cm": [200, 200, 27], "z_cm": [-20, 7], "collider": "none",
+      "note": "the pinwheel crossed by roots (low ridged prisms, at most 8 cm proud) and three glowing buttons; roots stay 15 cm inside the edges so tile seams never cut one",
+      "meshes": {"floor_2m_c": {}},
+      "forms": [
+        {"name": "slab_a", "type": "box", "box": [-100, 20, 20, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_b", "type": "box", "box": [20, 100, -20, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_c", "type": "box", "box": [-20, 100, -100, -20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "slab_d", "type": "box", "box": [-100, -20, -100, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "key", "type": "box", "box": [-20, 20, -20, 20, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor_alt"},
+        {"name": "root_1", "type": "sweep", "section": "tri", "path": [[-80, -64, -3], [-52, -38, 0], [-14, -26, 0], [28, 2, 0], [64, 30, 0]],
+         "size": [[28, 8], [24, 7], [18, 6], [11, 4], [0, 0]], "role": "pal_wood", "cap_start": true},
+        {"name": "root_2", "type": "sweep", "section": "tri", "path": [[-52, -38, 0], [-60, 4, 0], [-42, 44, 0], [-24, 64, 0]],
+         "size": [[18, 6], [14, 5], [9, 4], [0, 0]], "role": "pal_wood", "cap_start": true},
+        {"name": "root_3", "type": "sweep", "section": "tri", "path": [[50, 76, -3], [72, 52, 0], [80, 18, 0]],
+         "size": [[18, 6], [12, 4], [0, 0]], "role": "pal_wood", "cap_start": true},
+        {"name": "glow_1", "type": "lathe", "at": [-86, -46, 0], "profile": [[9, 0], [6.3, 5.4], [0, 7.2]], "sides": 5, "role": "pal_glow"},
+        {"name": "glow_2", "type": "lathe", "at": [-66, -84, 0], "profile": [[7, 0], [4.9, 4.2], [0, 5.6]], "sides": 5, "role": "pal_glow"},
+        {"name": "glow_3", "type": "lathe", "at": [-91, -79, 0], "profile": [[6, 0], [4.2, 3.6], [0, 4.8]], "sides": 5, "role": "pal_glow"}
+      ]
+    },
+    "wall_2m": {
+      "kind": "kit", "size_cm": [200, 60, 240], "z_cm": [0, 240], "collider": "box",
+      "note": "inner face toward -y; ochre plinth and light cap run unbroken from piece to piece, the block field shows joints; one large crack",
+      "meshes": {"wall_2m": {}},
+      "forms": [
+        {"name": "plinth", "type": "side", "poly_yz": [[-30, 0], [30, 0], [30, 30], [-26, 30], [-30, 26]], "x": [-100, 100], "role": "pal_stone"},
+        {"name": "c1a", "type": "front", "rect_xz": [-100, 10, 30, 100], "y": [-27, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c1b", "type": "front", "rect_xz": [10, 100, 30, 100], "y": [-26, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c2a", "type": "front", "rect_xz": [-100, -45, 100, 165], "y": [-27, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c2b", "type": "front", "poly_xz": [[-45, 100], [20, 100], [5, 165], [-45, 165]], "y": [-28, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c2c", "type": "front", "poly_xz": [[20, 100], [60, 100], [60, 165], [5, 165]], "y": [-27, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c2d", "type": "front", "rect_xz": [60, 100, 100, 165], "y": [-26, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c3a", "type": "front", "rect_xz": [-100, 25, 165, 222], "y": [-27, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "c3b", "type": "front", "rect_xz": [25, 100, 165, 222], "y": [-28, 30], "chamfer": {"front": 5}, "role": "pal_wall"},
+        {"name": "cap", "type": "side", "poly_yz": [[30, 222], [-27, 222], [-30, 225], [-30, 236], [-26, 240], [30, 240]], "x": [-100, 100], "role": "pal_wall_top"}
+      ]
+    },
+    "wall_low_2m": {
+      "kind": "kit", "size_cm": [200, 60, 60], "z_cm": [0, 60], "collider": "box",
+      "note": "the near wall: finished on both faces because its outer face looks at the camera",
+      "meshes": {"wall_low_2m": {}},
+      "forms": [
+        {"name": "plinth", "type": "side", "poly_yz": [[-30, 0], [30, 0], [30, 9], [26, 13], [-26, 13], [-30, 9]], "x": [-100, 100], "role": "pal_stone"},
+        {"name": "block_a", "type": "front", "rect_xz": [-100, 30, 13, 48], "y": [-27, 27], "chamfer": {"front": 5, "back": 5}, "role": "pal_wall"},
+        {"name": "block_b", "type": "front", "rect_xz": [30, 100, 13, 48], "y": [-27, 27], "chamfer": {"front": 5, "back": 5}, "role": "pal_wall"},
+        {"name": "cap", "type": "side", "poly_yz": [[-27, 48], [27, 48], [30, 51], [30, 56], [26, 60], [-26, 60], [-30, 56], [-30, 51]], "x": [-100, 100], "role": "pal_wall_top"}
+      ]
+    },
+    "wall_corner": {
+      "kind": "kit", "size_cm": [60, 60, 240], "z_cm": [0, 240], "collider": "box",
+      "note": "fills the 60 x 60 square where two walls meet; finished on all four sides (the near corners show their outer faces)",
+      "meshes": {"wall_corner": {}},
+      "forms": [
+        {"name": "plinth", "type": "box", "box": [-30, 30, -30, 30, 0, 30], "chamfer": {"vert": 4, "top": 4}, "role": "pal_stone"},
+        {"name": "c1", "type": "box", "box": [-30, 30, -30, 30, 30, 100], "chamfer": {"vert": 5, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "c2", "type": "box", "box": [-30, 30, -30, 30, 100, 165], "chamfer": {"vert": 5, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "c3", "type": "box", "box": [-30, 30, -30, 30, 165, 222], "chamfer": {"vert": 5, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "cap", "type": "box", "box": [-30, 30, -30, 30, 222, 240], "chamfer": {"top": 4, "bottom": 3}, "role": "pal_wall_top"}
+      ]
+    },
+    "door_2m": {
+      "kind": "kit", "size_cm": [200, 60, 260], "z_cm": [-20, 240], "collider": "door",
+      "opening_cm": {"x": [-70, 70], "z": [0, 205]},
+      "note": "ochre portal: jambs, lintel and a wedge keystone; clear opening 140 x 205; a threshold slab (top z = 0, down to -20) floors the doorway",
+      "meshes": {"arch": {}},
+      "forms": [
+        {"name": "jamb_l1", "type": "front", "rect_xz": [-100, -70, 0, 72], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "jamb_l2", "type": "front", "rect_xz": [-100, -70, 72, 140], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "jamb_l3", "type": "front", "rect_xz": [-100, -70, 140, 205], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "jamb_r1", "type": "front", "rect_xz": [70, 100, 0, 72], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "jamb_r2", "type": "front", "rect_xz": [70, 100, 72, 140], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "jamb_r3", "type": "front", "rect_xz": [70, 100, 140, 205], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "lintel_l", "type": "front", "poly_xz": [[-100, 205], [-13, 205], [-15.43, 222], [-100, 222]], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "lintel_r", "type": "front", "poly_xz": [[13, 205], [100, 205], [100, 222], [15.43, 222]], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "keystone", "type": "front", "poly_xz": [[-13, 205], [13, 205], [18, 240], [-18, 240]], "y": [-30, 30], "chamfer": {"front": 4}, "role": "pal_stone"},
+        {"name": "cap_l", "type": "side", "poly_yz": [[30, 222], [-27, 222], [-30, 225], [-30, 236], [-26, 240], [30, 240]], "x": [-100, -18], "role": "pal_wall_top"},
+        {"name": "cap_r", "type": "side", "poly_yz": [[30, 222], [-27, 222], [-30, 225], [-30, 236], [-26, 240], [30, 240]], "x": [18, 100], "role": "pal_wall_top"},
+        {"name": "threshold", "type": "box", "box": [-70, 70, -30, 30, -20, 0], "chamfer": {"top": 4}, "role": "pal_stone"}
+      ]
+    },
+    "door_sealed_2m": {
+      "kind": "kit", "size_cm": [200, 60, 260], "z_cm": [-20, 240], "collider": "box",
+      "note": "door_2m's portal (part `arch`) with a timber portcullis (part `bars`, origin at the base centre, so code can raise or drop it)",
+      "meshes": {"arch": {}, "bars": {"origin": [0, 0, 0]}},
+      "forms_from": "door_2m",
+      "forms": [
+        {"name": "bar_1", "mesh": "bars", "type": "box", "box": [-56, -42, -6, 6, 0, 205], "chamfer": {"vert": 3}, "role": "pal_wood"},
+        {"name": "bar_2", "mesh": "bars", "type": "box", "box": [-23.5, -9.5, -6, 6, 0, 205], "chamfer": {"vert": 3}, "role": "pal_wood"},
+        {"name": "bar_3", "mesh": "bars", "type": "box", "box": [9.5, 23.5, -6, 6, 0, 205], "chamfer": {"vert": 3}, "role": "pal_wood"},
+        {"name": "bar_4", "mesh": "bars", "type": "box", "box": [42, 56, -6, 6, 0, 205], "chamfer": {"vert": 3}, "role": "pal_wood"},
+        {"name": "band_1", "mesh": "bars", "type": "box", "box": [-70, 70, -11, -6, 52, 66], "role": "pal_dark"},
+        {"name": "band_2", "mesh": "bars", "type": "box", "box": [-70, 70, -11, -6, 138, 152], "role": "pal_dark"}
+      ]
+    },
+    "pillar": {
+      "kind": "kit", "size_cm": [80, 80, 240], "z_cm": [0, 240], "collider": "box",
+      "note": "ochre base and capital, three heavily chamfered drums, light top",
+      "meshes": {"pillar": {}},
+      "forms": [
+        {"name": "base", "type": "box", "box": [-40, 40, -40, 40, 0, 30], "chamfer": {"vert": 5, "top": 4}, "role": "pal_stone"},
+        {"name": "drum_1", "type": "box", "box": [-31, 31, -31, 31, 30, 100], "chamfer": {"vert": 10, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "drum_2", "type": "box", "box": [-31, 31, -31, 31, 100, 165], "chamfer": {"vert": 10, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "drum_3", "type": "box", "box": [-31, 31, -31, 31, 165, 212], "chamfer": {"vert": 10, "top": 4, "bottom": 4}, "role": "pal_wall"},
+        {"name": "capital", "type": "box", "box": [-37, 37, -37, 37, 212, 226], "chamfer": {"vert": 5, "bottom": 4}, "role": "pal_stone"},
+        {"name": "top", "type": "box", "box": [-40, 40, -40, 40, 226, 240], "chamfer": {"vert": 5, "top": 4}, "role": "pal_wall_top"}
+      ]
+    },
+    "stairs_down": {
+      "kind": "kit", "size_cm": [200, 200, 100], "z_cm": [-100, 0], "collider": "none",
+      "note": "floor tile with a 100 x 120 stair well framed in ochre; four 18 cm steps descend toward +y to a dark landing at -90; rim at z = 0",
+      "meshes": {"stairs_down": {}},
+      "forms": [
+        {"name": "border_w", "type": "box", "box": [-100, -70, -100, 80, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "border_n", "type": "box", "box": [-100, 70, 80, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "border_e", "type": "box", "box": [70, 100, -80, 100, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "border_s", "type": "box", "box": [-70, 100, -100, -80, -20, 0], "chamfer": {"top": 4}, "role": "pal_floor"},
+        {"name": "frame_w", "type": "box", "box": [-70, -50, -80, 60, -20, 0], "chamfer": {"top": 4}, "role": "pal_stone"},
+        {"name": "frame_n", "type": "box", "box": [-70, 50, 60, 80, -20, 0], "chamfer": {"top": 4}, "role": "pal_stone"},
+        {"name": "frame_e", "type": "box", "box": [50, 70, -60, 80, -20, 0], "chamfer": {"top": 4}, "role": "pal_stone"},
+        {"name": "frame_s", "type": "box", "box": [-50, 70, -80, -60, -20, 0], "chamfer": {"top": 4}, "role": "pal_stone"},
+        {"name": "step_1", "type": "side", "poly_yz": [[-60, -100], [-36, -100], [-36, -22], [-40, -18], [-60, -18]], "x": [-50, 50], "role": "pal_floor_alt"},
+        {"name": "step_2", "type": "side", "poly_yz": [[-36, -100], [-12, -100], [-12, -40], [-16, -36], [-36, -36]], "x": [-50, 50], "role": "pal_floor_alt"},
+        {"name": "step_3", "type": "side", "poly_yz": [[-12, -100], [12, -100], [12, -58], [8, -54], [-12, -54]], "x": [-50, 50], "role": "pal_dark"},
+        {"name": "step_4", "type": "side", "poly_yz": [[12, -100], [36, -100], [36, -76], [32, -72], [12, -72]], "x": [-50, 50], "role": "pal_dark"},
+        {"name": "landing", "type": "box", "box": [-50, 50, 36, 60, -100, -90], "role": "pal_dark"},
+        {"name": "pit_w", "type": "box", "box": [-60, -50, -60, 70, -100, -20], "role": "pal_dark"},
+        {"name": "pit_e", "type": "box", "box": [50, 60, -60, 70, -100, -20], "role": "pal_dark"},
+        {"name": "pit_n", "type": "box", "box": [-50, 50, 60, 70, -100, -20], "role": "pal_dark"}
+      ]
+    },
+    "mushroom_tall": {
+      "kind": "prop", "recentre": true, "size_cm": [100, 100, 160], "z_cm": [0, 160], "collider": "circle",
+      "note": "one tall cap 100 across on a leaning stem with a flared foot, plus a small one at its base; the gill band under each cap rim is pal_glow, sloped steeper than 55 degrees so the camera sees it",
+      "meshes": {"mushroom_tall": {}},
+      "forms": [
+        {"name": "foot", "type": "lathe", "at": [0, 0, 0], "profile": [[30, 0], [20, 12], [0, 12]], "sides": 6, "role": "pal_stone"},
+        {"name": "big", "type": "mushroom", "at": [0, 0, 6], "height": 154, "cap_r": 50, "stem_r": [19, 12], "sides": 8, "stem_sides": 7,
+         "lean": [5, 0], "detail": "full", "rot_deg": 0, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}},
+        {"name": "small", "type": "mushroom", "at": [30, -26, 0], "height": 40, "cap_r": 15, "stem_r": [6, 5], "sides": 6, "stem_sides": 5,
+         "detail": "reduced", "rot_deg": 15, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}}
+      ]
+    },
+    "mushroom_cluster": {
+      "kind": "prop", "recentre": true, "size_cm": [90, 90, 130], "z_cm": [0, 130], "collider": "circle",
+      "note": "four mushrooms of falling height on a low mound, smaller caps tucked under the tallest one's rim",
+      "meshes": {"mushroom_cluster": {}},
+      "forms": [
+        {"name": "mound", "type": "lathe", "at": [0, 0, 0], "profile": [[44, 0], [30, 10], [0, 10]], "sides": 6, "role": "pal_wood"},
+        {"name": "m1", "type": "mushroom", "at": [-14, 14, 4], "height": 126, "cap_r": 30, "stem_r": [11, 7], "sides": 7, "stem_sides": 6,
+         "lean": [-5, 4], "detail": "full", "rot_deg": 10, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}},
+        {"name": "m2", "type": "mushroom", "at": [24, -8, 4], "height": 84, "cap_r": 23, "stem_r": [8, 6], "sides": 6, "stem_sides": 5,
+         "lean": [4, -2], "detail": "reduced", "rot_deg": 20, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}},
+        {"name": "m3", "type": "mushroom", "at": [-23, -33, 4], "height": 48, "cap_r": 16, "stem_r": [6, 5], "sides": 5, "stem_sides": 5,
+         "detail": "reduced", "rot_deg": 5, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}},
+        {"name": "m4", "type": "mushroom", "at": [27, 30, 4], "height": 30, "cap_r": 12, "stem_r": [5, 4], "sides": 5, "stem_sides": 4,
+         "detail": "reduced", "rot_deg": 30, "roles": {"stem": "pal_stone", "gill": "pal_glow", "cap": "pal_cap"}}
+      ]
+    },
+    "rubble": {
+      "kind": "prop", "recentre": true, "size_cm": [97, 87, 60], "z_cm": [0, 60], "collider": "box",
+      "note": "fallen masonry: two wall blocks, a cap stone leaning on them, an ochre trim chunk and small bits",
+      "meshes": {"rubble": {}},
+      "forms": [
+        {"name": "block_1", "type": "rock", "at": [-12, 8, 0], "size": [56, 44, 42], "rot_deg": 14, "seed": 1, "cuts": 2, "role": "pal_wall"},
+        {"name": "block_2", "type": "rock", "at": [27, -21, 0], "size": [40, 32, 28], "rot_deg": -22, "seed": 2, "cuts": 2, "role": "pal_wall"},
+        {"name": "cap_chunk", "type": "rock", "at": [26, 25, 0], "size": [40, 26, 17], "rot_deg": 32, "seed": 3, "cuts": 1, "role": "pal_wall_top"},
+        {"name": "trim_chunk", "type": "rock", "at": [-31, -29, 0], "size": [24, 20, 16], "rot_deg": 8, "seed": 4, "cuts": 2, "role": "pal_stone"},
+        {"name": "bit", "type": "rock", "at": [-37, 33, 0], "size": [18, 16, 12], "rot_deg": -15, "seed": 5, "cuts": 1, "role": "pal_wall"},
+        {"name": "leaning_slab", "type": "hull", "role": "pal_wall_top", "points": [
+          [-4, -40, 0], [26, -34, 0], [-6, -28, 0], [24, -22, 0],
+          [-8, -8, 60], [20, -2, 58], [-9, 2, 54], [19, 8, 52]]}
+      ]
+    },
+    "crate": {
+      "kind": "prop", "size_cm": [90, 90, 60], "z_cm": [0, 60], "collider": "box",
+      "note": "low plank crate: corner posts and rails proud of recessed panels, three top planks, diagonal braces on the front and right faces",
+      "meshes": {"crate": {}},
+      "forms": [
+        {"name": "post_1", "type": "box", "box": [-45, -33, -45, -33, 0, 60], "role": "pal_wood"},
+        {"name": "post_2", "type": "box", "box": [33, 45, -45, -33, 0, 60], "role": "pal_wood"},
+        {"name": "post_3", "type": "box", "box": [-45, -33, 33, 45, 0, 60], "role": "pal_wood"},
+        {"name": "post_4", "type": "box", "box": [33, 45, 33, 45, 0, 60], "role": "pal_wood"},
+        {"name": "rail_f0", "type": "box", "box": [-33, 33, -45, -37, 0, 10], "role": "pal_wood"},
+        {"name": "rail_f1", "type": "box", "box": [-33, 33, -45, -37, 50, 60], "role": "pal_wood"},
+        {"name": "rail_b0", "type": "box", "box": [-33, 33, 37, 45, 0, 10], "role": "pal_wood"},
+        {"name": "rail_b1", "type": "box", "box": [-33, 33, 37, 45, 50, 60], "role": "pal_wood"},
+        {"name": "rail_l0", "type": "box", "box": [-45, -37, -33, 33, 0, 10], "role": "pal_wood"},
+        {"name": "rail_l1", "type": "box", "box": [-45, -37, -33, 33, 50, 60], "role": "pal_wood"},
+        {"name": "rail_r0", "type": "box", "box": [37, 45, -33, 33, 0, 10], "role": "pal_wood"},
+        {"name": "rail_r1", "type": "box", "box": [37, 45, -33, 33, 50, 60], "role": "pal_wood"},
+        {"name": "body", "type": "box", "box": [-41, 41, -41, 41, 1, 56], "role": "pal_wood"},
+        {"name": "plank_1", "type": "box", "box": [-37, -13, -37, 37, 52, 57], "chamfer": {"top": 2}, "role": "pal_wood"},
+        {"name": "plank_2", "type": "box", "box": [-12, 12, -37, 37, 52, 57], "chamfer": {"top": 2}, "role": "pal_wood"},
+        {"name": "plank_3", "type": "box", "box": [13, 37, -37, 37, 52, 57], "chamfer": {"top": 2}, "role": "pal_wood"},
+        {"name": "brace_front", "type": "front", "poly_xz": [[-33, 10], [-21, 10], [33, 44], [33, 50], [21, 50], [-33, 16]], "y": [-45, -41], "chamfer": {"front": 2}, "role": "pal_wood"},
+        {"name": "brace_right", "type": "side", "poly_yz": [[-33, 16], [-33, 10], [-21, 10], [33, 44], [33, 50], [21, 50]], "x": [41, 45], "chamfer": {"ends": 2}, "role": "pal_wood"}
+      ]
+    },
+    "campfire": {
+      "kind": "prop", "recentre": true, "size_cm": [120, 120, 60], "z_cm": [0, 60], "collider": "circle",
+      "note": "ring of eight ochre stones, an ash bed and three logs in a tepee whose tops are charred; no flame (the game draws it at socket_flame)",
+      "meshes": {"campfire": {}},
+      "sockets": {"socket_flame": [0, 0, 12]},
+      "forms": [
+        {"name": "ash", "type": "lathe", "at": [0, 0, 0], "profile": [[36, 0], [33, 3], [0, 3]], "sides": 7, "role": "pal_dark"},
+        {"name": "stones", "type": "rock_ring", "count": 8, "radius": 49, "size": [24, 18, 15], "size_jitter": 0.22, "angle_jitter_deg": 8,
+         "seed": 11, "cuts": 2, "role": "pal_stone"},
+        {"name": "logs", "type": "log_tepee", "count": 3, "start_deg": 30, "foot_radius": 34, "foot_z": 5, "top_offset": 4, "top_z": 55,
+         "radius": 7, "sides": 5, "char_from": 0.8, "roles": ["pal_wood", "pal_dark"]}
+      ]
+    },
+    "chest": {
+      "kind": "prop", "size_cm": [90, 60, 70], "z_cm": [0, 70], "collider": "box",
+      "note": "faces -y (lock at the front); lid origin on the hinge at the back top edge, rotate about x (negative opens)",
+      "meshes": {"base": {}, "lid": {"origin": [0, 30, 42]}},
+      "forms": [
+        {"name": "body", "type": "box", "box": [-45, 45, -28, 28, 0, 42], "chamfer": {"vert": 3}, "role": "pal_wood"},
+        {"name": "band_l", "type": "box", "box": [-33, -21, -30, 30, 0, 42], "role": "pal_dark"},
+        {"name": "band_r", "type": "box", "box": [21, 33, -30, 30, 0, 42], "role": "pal_dark"},
+        {"name": "lock", "type": "front", "rect_xz": [-9, 9, 24, 42], "y": [-30, -27], "chamfer": {"front": 2}, "role": "pal_stone"},
+        {"name": "hollow", "type": "box", "box": [-40, 40, -23, 23, 40, 42.5], "role": "pal_dark", "why": "the inside, seen when the lid opens; its top is buried in the closed lid"},
+        {"name": "lid_body", "mesh": "lid", "type": "side", "poly_yz": [[-28, 42], [28, 42], [28, 57], [14, 68], [-14, 68], [-28, 57]], "x": [-45, 45], "chamfer": {"ends": 3}, "role": "pal_wood"},
+        {"name": "lid_band_l", "mesh": "lid", "type": "side", "poly_yz": [[-30, 42], [30, 42], [30, 58], [15, 70], [-15, 70], [-30, 58]], "x": [-33, -21], "role": "pal_dark"},
+        {"name": "lid_band_r", "mesh": "lid", "type": "side", "poly_yz": [[-30, 42], [30, 42], [30, 58], [15, 70], [-15, 70], [-30, 58]], "x": [21, 33], "role": "pal_dark"},
+        {"name": "hasp", "mesh": "lid", "type": "front", "rect_xz": [-8, 8, 42, 54], "y": [-30, -27], "chamfer": {"front": 2}, "role": "pal_stone"}
+      ]
+    },
+    "trophy_drop": {
+      "kind": "prop", "recentre": true, "size_cm": [30, 22, 50], "z_cm": [0, 50], "collider": "none",
+      "note": "a chunky hexagonal bone medallion with a dark bead and cord loop, tilted 20 degrees back so its face meets the camera; pal_token is the tier colour",
+      "meshes": {"trophy_drop": {}},
+      "ground": true,
+      "forms": [
+        {"name": "medallion", "type": "front", "poly_xz": [[0, 36], [-15, 27], [-15, 9], [0, 0], [15, 9], [15, 27]], "y": [-5, 5],
+         "chamfer": {"front": 4, "back": 4}, "role": "pal_token", "tilt_deg": [-20, 0, 0], "pivot": [0, 0, 0]},
+        {"name": "bead", "type": "lathe", "at": [0, 0, 33], "profile": [[0, 0], [5.5, 5], [0, 10]], "sides": 4, "role": "pal_dark", "tilt_deg": [-20, 0, 0], "pivot": [0, 0, 0]},
+        {"name": "cord", "type": "sweep", "section": 4, "path": [[-7, 0, 39], [0, 0, 50.8], [7, 0, 39]], "size": [2.2, 2.2, 2.2], "role": "pal_dark",
+         "cap_start": true, "cap_end": true, "tilt_deg": [-20, 0, 0], "pivot": [0, 0, 0]}
+      ]
+    }
+  }
+}
