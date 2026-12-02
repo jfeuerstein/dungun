@@ -10,7 +10,9 @@ Screen**. It then runs full screen and works offline.
 
 - **Move:** drag anywhere in the lower two-thirds of the screen.
 - **Dodge:** flick (a quick swipe), or a sudden fast stroke while dragging.
-- **Attack:** automatic; your weapon decides when.
+- **Attack:** automatic; your weapon decides when (Longbow: stand still; Twin daggers: keep moving;
+  Warhammer: stand still and it charges, then slams).
+- **Switch weapon (feel lab):** tap the chip at the top.
 - Desktop: WASD or arrows to move, Space to dodge.
 
 ## Developing
@@ -31,6 +33,9 @@ See `CLAUDE.md` for every command, the layout and the conventions; `docs/PLAN.md
 | `play` | Skip the title screen |
 | `seed=N` | Sim seed |
 | `room=ID` | Start in this room (ids in `src/content/rooms.ts`) |
+| `frame=ID` | Start with this weapon frame: `longbow`, `daggers`, `warhammer` |
+| `blind` | Hide the frame's name; the chip becomes SWAP and jumps to a random other frame (the 10-second test) |
+| `nohaptics` | No haptic ticks |
 | `standins` | Draw primitive stand-ins even where Blender models exist |
 | `noink` | Draw without the ink pass |
 | `mute` | No sound |

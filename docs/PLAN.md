@@ -154,18 +154,20 @@ Each milestone ends with a green gate, a PR to `main`, a deploy, a tag, and a sh
 shows an empty room at a steady 60 fps on the test phone. *Gate green; the phone checks are the
 owner's (docs/PLAYTEST.md, M0).*
 
-### M1 — Feel lab `[ ]`
+### M1 — Feel lab `[x]`
 
-- [ ] Controller: floating stick on the lower two-thirds, flick-dodge with i-frames (1.5 s cooldown)
-- [ ] Fixed 55° portrait camera; shake and hit-stop
-- [ ] Feel profiles and resolver; `?debug` panel exposing every feel constant
-- [ ] Frames: Longbow (fires while still), Twin daggers (strikes while moving), Warhammer (0.8 s
-      charge, slam at the densest cluster, 15% slower movement)
-- [ ] One tall room, training dummies, two basic enemies with telegraphs
-- [ ] Sable look v1; player and the three weapon models; first impact sounds
-- [ ] iOS haptic workaround spike (keep or drop)
+- [x] Controller: floating stick on the lower two-thirds, flick-dodge with i-frames (1.5 s cooldown)
+- [x] Fixed 55° portrait camera; shake and hit-stop (the sim freezes the world, dodges are held)
+- [x] Feel profiles and resolver (combine rules + the feel rule as tests); `?debug` panel exposing every feel constant
+- [x] Frames: Longbow (fires while still), Twin daggers (strikes while moving), Warhammer (0.8 s
+      charge, slam at the densest cluster, 15% slower movement, staggers wind-ups)
+- [x] One tall room, training dummies, two basic enemies with telegraphs (Gloop lunger, Stringer spitter), endless waves
+- [x] Sable look v1 on everything; enemies instanced (draw calls flat in enemy count); stand-in models until Blender lands
+- [x] iOS haptic workaround spike (iOS 18 switch-input tick; `?nohaptics` to disable) — to confirm on the phone
+- [~] First impact sounds (wired; waiting on the CC0 audio pass)
 
 **Gate — the 10-second test:** a tester tells all three frames apart within ten seconds, without UI.
+Procedure in `docs/PLAYTEST.md` (M1), with `?blind` to hide the frame's name.
 
 ### M2 — Trophy pipeline `[ ]`
 
