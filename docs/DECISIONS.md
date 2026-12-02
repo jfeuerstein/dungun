@@ -169,3 +169,12 @@ last. Entries are tagged with the milestone they were made in.
     fuse step for Smart Mesh output (many open, overlapping shells) and stays ready; a multiview request
     (front, side and back renders of the scripted model) would stop Tripo inventing the back if a later
     character needs it.
+47. *[M5]* **iOS home-screen layout.** The owner saw, installed to the home screen, a solid band at the
+    bottom and the top of the screen cut off. Some iOS versions lay a home-screen page out a status
+    bar's height shorter than the screen (`100%`, `innerHeight` and `100dvh` stop short; `100vh` does
+    not) and can report a top safe-area inset of 0 (WebKit bugs 237961, 254868, 301994, open). In
+    standalone mode the page, canvas and overlay are now at least `100vh` tall, and on iOS the top
+    inset is at least the measured shortfall (`src/app/viewport.ts`). Where iOS gets it right the
+    shortfall is 0 and nothing changes. Headless Chromium cannot lay a page out short, so `e2e:pwa`
+    fakes the short viewport and checks the HUD and the layers; the band itself is checked on the
+    phone (PLAYTEST 7).
