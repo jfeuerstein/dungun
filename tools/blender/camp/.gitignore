@@ -1,0 +1,4 @@
+# Intermediate output: check sheets, overview cells, per-station manifest entries, fast previews.
+# The deliverables (assets/models/*.glb, manifest.camp.json, overview.png, camp_scene.png) live elsewhere.
+build/
+__pycache__/
