@@ -12,7 +12,7 @@ Screen**. It then runs full screen and works offline.
 - **Dodge:** flick (a quick swipe), or a sudden fast stroke while dragging.
 - **Attack:** automatic; your weapon decides when (Longbow: stand still; Twin daggers: keep moving;
   Warhammer: stand still and it charges, then slams).
-- **Switch weapon (feel lab):** tap the chip at the top.
+- **Switch weapon (feel lab):** tap the frame chip at the top; **BUILD** opens the loadout sandbox.
 - Desktop: WASD or arrows to move, Space to dodge.
 
 ## Developing
@@ -36,6 +36,8 @@ See `CLAUDE.md` for every command, the layout and the conventions; `docs/PLAN.md
 | `frame=ID` | Start with this weapon frame: `longbow`, `daggers`, `warhammer` |
 | `blind` | Hide the frame's name; the chip becomes SWAP and jumps to a random other frame (the 10-second test) |
 | `nohaptics` | No haptic ticks |
+| `build=ID` | Start with a named build: `pinball`, `juggernaut`, `livewire`, `cocoon`, `toadrain` |
+| `roster=a,b` | Monsters the feel lab sends: any of `gloop`, `stringer`, `shellback`, `boomtoad`, `sparkeel`, `wisp` |
 | `standins` | Draw primitive stand-ins even where Blender models exist |
 | `noink` | Draw without the ink pass |
 | `mute` | No sound |

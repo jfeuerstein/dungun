@@ -51,3 +51,32 @@ last. Entries are tagged with the milestone they were made in.
     1.4 x 2 m opening leaves no room for an arch in a 2.4 m wall); the stairs hole is 1 m deep (0.2 m
     read as a puddle); the trophy token is 0.3 x 0.23 m. The stairs piece replaces the floor tile in
     its cell.
+17. *[M2]* **How trophies bend to frames.** Gloop: shots split, strikes fling droplets, slams spray a
+    ring. Shellback: shots ricochet off walls and enemy to enemy; strikes and slams kick out bouncing
+    pebbles. Wisp: shots pierce and pass walls; strikes reach 25–50% further; slams grow. Boomtoad,
+    Stringer and Sparkeel act on any hit (burst, web, arc). Procs (bursts, arcs, web spread,
+    shockwaves) never trigger more procs, and split shots stop splitting at generation 2.
+18. *[M2]* **Trophy sound families:** Gloop squish, Shellback ping, Wisp chime, Boomtoad thunk (low),
+    Stringer squish (high), Sparkeel crackle. Six trophies share five families, so Stringer and Gloop
+    differ by pitch.
+19. *[M2]* **Six quirks designed** beyond the doc's four (homing, burning zones, accelerating ricochet,
+    taunting afterimage): Heavy, Featherweight, Hungry (kills sometimes heal), Splintering (kills burst
+    into shards), Static (every fifth hit arcs), Echoing (every attack repeats once, softer).
+20. *[M2]* **Monster tricks as attacks:** Gloops split into two Glooplings on death; Shellbacks charge
+    along a telegraphed path that bounces off walls twice; Wisps are untargetable while drifting and
+    fire orbs that pass walls; Boomtoads swell and burst inside a circle telegraph, and burst on a
+    short fuse when killed (it can catch you and other monsters); Stringer spit leaves a web that slows
+    you; Sparkeels zap along a line, and two near each other string a lightning fence.
+21. *[M2]* **Enemy webs and bursts are in the reserved colour.** They are enemy attacks on the floor,
+    so they read as danger; the player's own webs and trails use their trophy colours.
+22. *[M2]* **Shots over the cap merge.** At 320 live projectiles a new shot adds its damage to the
+    nearest live one instead of vanishing, as the doc asks. Pinball Storm can make one very hard shard;
+    broken builds are a reward.
+23. *[M2]* **One palette material per model.** Role colours live in a uniform array and each vertex
+    carries its role index, so a model part is one draw call whatever its colours, and a whole room
+    merges into one. The Pinball Storm stress scene went from 163 to 91 draw calls. Recolouring a role
+    (biomes, mutations) is a uniform change.
+24. *[M2]* **Model deviations accepted from the character pass:** player 0.56 m deep (cape hangs);
+    weapons use roles `pal_wood`, `pal_grip`, `pal_string`, `pal_trim`, `pal_blade`, `pal_stone`; Boomtoad
+    adds `pal_dark`, the Spore Queen `pal_trim`; the Sparkeel's `seg0` and `seg1` share the neck pivot,
+    so its wave runs `seg1`–`seg5`; the Spore Queen's face is hidden under its cap from the game camera.

@@ -148,7 +148,7 @@ Each milestone ends with a green gate, a PR to `main`, a deploy, a tag, and a sh
 - [x] Sable look v0: flat two-tone ink material, depth + normal ink lines, paper grain
 - [x] Feel lab room from the kit, player walking and dodging (floating stick, flick)
 - [x] `CLAUDE.md`, `docs/DESIGN.md`, `docs/ART.md`, `docs/DECISIONS.md`, `docs/PLAYTEST.md`, agent definitions
-- [~] Blender models and CC0 audio (in progress in parallel; stand-ins until they land)
+- [x] Blender models (room kit, player, weapons, six monsters, boss) and CC0 audio (26 sound ids, 5 music tracks)
 
 **Exit:** gate green; the app installs to the home screen from the Pages URL, runs offline, and
 shows an empty room at a steady 60 fps on the test phone. *Gate green; the phone checks are the
@@ -164,24 +164,29 @@ owner's (docs/PLAYTEST.md, M0).*
 - [x] One tall room, training dummies, two basic enemies with telegraphs (Gloop lunger, Stringer spitter), endless waves
 - [x] Sable look v1 on everything; enemies instanced (draw calls flat in enemy count); stand-in models until Blender lands
 - [x] iOS haptic workaround spike (iOS 18 switch-input tick; `?nohaptics` to disable) — to confirm on the phone
-- [~] First impact sounds (wired; waiting on the CC0 audio pass)
+- [x] First impact sounds (CC0, five families)
 
 **Gate — the 10-second test:** a tester tells all three frames apart within ten seconds, without UI.
 Procedure in `docs/PLAYTEST.md` (M1), with `?blind` to hide the frame's name.
 
-### M2 — Trophy pipeline `[ ]`
+### M2 — Trophy pipeline `[x]`
 
-- [ ] Combat event bus and the behaviour component library
-- [ ] Six monsters with their tricks as AI: Gloop, Shellback, Wisp, Boomtoad, Stringer, Sparkeel
-- [ ] 6 × 3 = 18 trophy behaviours, each bending to the frame it is on
-- [ ] Quality tiers (Cracked, Whole, Pristine) and 10 quirks
-- [ ] Conduct reaction (shock + goo), which the starter roster already supports
-- [ ] Recursion guards; 300-projectile cap that merges extras; pooled, instanced effects
-- [ ] Readability rules; feel-rule and telegraph-colour content tests; combo fuzzer
-- [ ] Loadout sandbox (pick any frame and trophies) for the playtest; monster models; sound families
+- [x] Combat event bus (spawn, hit, hurt, dodge start/tick/end, hop, tick) and the behaviour component library
+- [x] Six monsters with their tricks as AI: Gloop (splits into Glooplings), Shellback (charges a
+      telegraphed path that bounces off walls), Wisp (drifts phased-out, fires orbs through walls),
+      Boomtoad (swells and bursts, also when killed), Stringer (spits webs that slow you), Sparkeel
+      (zaps along a line; two string a lightning fence)
+- [x] 6 × 3 = 18 trophy behaviours, each bending to the frame it is on (shot, strike or slam)
+- [x] Quality tiers (Cracked, Whole, Pristine) and 10 quirks
+- [x] Conduct reaction (shock + goo electrifies goo)
+- [x] Recursion guards (split generations, procs never proc); 320-projectile cap that merges extras; pooled, instanced effects
+- [x] Readability: telegraph colour test over effects, trophies, quirks, UI and every model palette; feel-rule test; combo fuzzer
+- [x] Loadout sandbox (BUILD chip: frame, four sockets, quality, quirks, five named builds); Blender monster models; CC0 sound families
+- [x] Models consolidated to one palette material each (a part is one draw call; a room is one)
 
 **Gate — combos read:** swapping a trophy changes how the fight plays, not just how it looks. The
 doc's example builds (Pinball Storm, Juggernaut, Live Wire) are recognisable from their descriptions.
+Procedure in `docs/PLAYTEST.md` (M2).
 
 ### M3 — Dungeon loop `[ ]`
 

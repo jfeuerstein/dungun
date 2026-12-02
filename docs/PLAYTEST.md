@@ -55,3 +55,29 @@ knocked out. Tap the chip at the top to switch weapon frames.
 7. **Haptics (spike).** On iOS 18 or later, do you feel a tick on dodges and kills and a double tick
    on slams and hits? If you feel nothing, say which iOS version; if it is annoying, `?nohaptics`.
 8. **Busy screens.** `?perf` fills the room with 18 enemies and a machine-gun bow. Still smooth?
+
+## M2 — Trophy pipeline
+
+The feel lab now sends the whole Fungal Hollows roster. Tap **BUILD** to open the loadout sandbox: a
+frame, the four sockets (two weapon, armor, boots), a quality, up to two quirks on Weapon I, or one of
+five named builds. **FIGHT WITH THIS** applies it. `?build=pinball` (or `juggernaut`, `livewire`,
+`cocoon`, `toadrain`) starts with a build; `?roster=gloop,shellback` picks the monsters.
+
+1. **Combos read (the gate).** Play each named build for a minute. Does it feel like its pitch (shown
+   under the build tiles)? Then change one socket and play again: does the fight *play* differently,
+   not just look different? Note any trophy that only changes the look: it fails pillar 2, and its
+   feel entry in `src/content/trophies.ts` needs more non-visual change.
+2. **Each trophy in each slot** (18). Watch for ones that are too weak to notice or so strong they
+   erase the fight. Numbers are in `src/content/trophies.ts` per quality (`[cracked, whole, pristine]`).
+3. **Telegraphs stay readable with a busy build.** Pinball Storm or Toad Rain in a full wave: can you
+   still see every red-orange line and circle coming?
+4. **The monsters' tricks.** Each should read from what it does: Gloops splitting, a Shellback's path
+   bouncing off the walls, a Wisp you cannot hit while it drifts, a Boomtoad you should not kill at
+   point blank, Stringer webs slowing you, two Sparkeels fencing you in. Too hard or too easy? Timings
+   in `src/content/monsters.ts`.
+5. **Conduct.** Live Wire: dodge to lay goo, then fight on it. Does the floor crackle and hurt?
+6. **Boots that change the dodge.** Roll (Shellback), blink (Wisp), web-yank (Stringer), hops
+   (Boomtoad): does each feel like a different move, and is the blink or yank ever confusing?
+7. **Sound.** Each trophy has its own impact family (Gloop squish, Shellback ping, Wisp chime, Boomtoad
+   thunk, Sparkeel crackle). Can you hear your build? Anything too loud or harsh (`TRIM` in
+   `src/audio/engine.ts`)? Does the combat drum layer come in and out well with the waves?
