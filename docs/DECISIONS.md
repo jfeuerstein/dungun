@@ -80,3 +80,22 @@ last. Entries are tagged with the milestone they were made in.
     weapons use roles `pal_wood`, `pal_grip`, `pal_string`, `pal_trim`, `pal_blade`, `pal_stone`; Boomtoad
     adds `pal_dark`, the Spore Queen `pal_trim`; the Sparkeel's `seg0` and `seg1` share the neck pivot,
     so its wave runs `seg1`–`seg5`; the Spore Queen's face is hidden under its cap from the game camera.
+25. *[M3]* **Run shape:** floors of 1–3 fight rooms (more on deeper floors); campfires open floors 3 and
+    6; floor 6 is a campfire then the Queen. Monsters arrive floor by floor (Gloop and Stringer, then
+    Shellback, Boomtoad, Sparkeel, Wisp), waves of 3–6 emerge from the floor over 0.6 s (untouchable,
+    harmless), and health scales +12% a floor and +60% a stratum. The doors seal 2.5 m into a room.
+26. *[M3]* **Drop rates:** 5% a kill (+1% a floor; Glooplings at 40%), and a guaranteed drop after 16
+    kills without one. The bot's stratum gives about 15 drops in 8 minutes. Quality: Pristine from 8%
+    (+3% a floor), Whole 45%, otherwise Cracked; quirks 0/1/2 at 55/35/10%. The Queen always drops a
+    Pristine trophy with two quirks.
+27. *[M3]* **A full satchel:** socketing a trophy sends the old one to the satchel, or back onto the
+    floor if the satchel is full. Leaving a drop keeps it on the floor; it is picked up again only after
+    you have walked away from it.
+28. *[M3]* **The Spore Queen's kit:** spore volleys (circles on and around you that burst and leave
+    slowing spores), sac shots (a ring of eight orbs), a cap slam (only when you are close), summoning
+    Glooplings (up to four about). Below half health she winds up 25% faster and volleys grow from three
+    circles to five. She cannot be staggered. 900 health before scaling.
+29. *[M3]* **No camp yet:** surfacing ends the run with a summary of what came home; the trophy wall,
+    codex and forge that keep it are M4. Delving repeats the Fungal Hollows one depth harder until
+    other biomes exist.
+30. *[M3]* **Dying is not instant:** the fall plays for 1.4 s before the summary.

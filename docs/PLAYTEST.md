@@ -81,3 +81,25 @@ five named builds. **FIGHT WITH THIS** applies it. `?build=pinball` (or `juggern
 7. **Sound.** Each trophy has its own impact family (Gloop squish, Shellback ping, Wisp chime, Boomtoad
    thunk, Sparkeel crackle). Can you hear your build? Anything too loud or harsh (`TRIM` in
    `src/audio/engine.ts`)? Does the combat drum layer come in and out well with the waves?
+
+## M3 — Dungeon loop
+
+Open the game normally (no parameters): pick a weapon on the title screen and DELVE. A run is five
+floors of one to three rooms, a campfire before floors 3 and 6, and the Spore Queen on floor 6. Walk
+in and the doors seal; clear the waves and the far door opens. Walk onto a trophy to choose: socket it,
+stash it (six slots), or leave it. After the Queen, surface (everything comes home) or delve deeper
+(harder; die down there and the satchel is lost). `?run` skips the title.
+
+1. **A full run is fun (the gate).** Play a run start to finish without instructions. Did you want to
+   go again straight away? Where did it drag, where was it too much? A run should take 8 to 12 minutes.
+2. **Drops.** About one trophy every 30 seconds now, more on deeper floors. Too many, too few? Does each
+   one feel like a real decision? (`DROP_CHANCE`, `PITY_KILLS` in `src/sim/run.ts`.)
+3. **The drop card.** Is it clear what the trophy does in each socket and what you would replace? Is
+   the world pausing while it is open fine, or jarring?
+4. **Difficulty.** Six hearts, healing only at the two campfires. A simple bot reaches floors 2–6 and
+   sometimes beats the Queen. Too hard, too easy, unfair anywhere? Which monster killed you most?
+5. **The Spore Queen.** Can you read her four attacks (volley circles, sac shots, cap slam, summoned
+   Glooplings)? Is the slam too punishing? Does the second half (faster, bigger volleys) feel like a
+   step up? Numbers in `src/sim/combat/ai.ts` (stepBoss) and `src/content/monsters.ts`.
+6. **Campfire.** Do REST, fuse and swap make sense without explanation?
+7. **The first-run hints.** Helpful or in the way? (They show once; clear site data to see them again.)

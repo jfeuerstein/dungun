@@ -188,17 +188,18 @@ Procedure in `docs/PLAYTEST.md` (M1), with `?blind` to hide the frame's name.
 doc's example builds (Pinball Storm, Juggernaut, Live Wire) are recognisable from their descriptions.
 Procedure in `docs/PLAYTEST.md` (M2).
 
-### M3 — Dungeon loop `[ ]`
+### M3 — Dungeon loop `[x]`
 
-- [ ] Fungal Hollows room kits (hand-made, portrait-tall, authored as data) and the graph generator
-- [ ] Spawn tables; 5 floors of 1–3 rooms; the boss
-- [ ] Drops as events: tier beams, stings, NEW flash, relic slow-motion
-- [ ] One-thumb socket-or-stash card; 6-slot satchel; death and surfacing rules
-- [ ] Campfires: re-socket, fuse duplicates, heal
-- [ ] Surface-or-delve choice; run summary; first-run onboarding
-- [ ] Pacing bots; biome music; room kit and boss models
+- [x] Fungal Hollows room layouts (10 fight rooms, a campfire room, the Queen's chamber; portrait, authored as data) and the floor generator
+- [x] Spawn tables (monsters introduced floor by floor, waves of 3–6 emerging from the floor); 5 floors of 1–3 rooms; the Spore Queen
+- [x] Drops as events: tier beams, stings, NEW on first sight, a pity timer
+- [x] One-thumb drop card (socket into any of four, stash, leave); 6-slot satchel; death and surfacing rules
+- [x] Campfires before floors 3 and 6: rest (heal once), fuse duplicates, swap satchel and sockets
+- [x] Surface-or-delve choice after the Queen; run summary; first-run hints; title screen with a weapon choice
+- [x] Run bot and pacing report (a full stratum in 8–11 minutes); biome, campfire and boss music
 
-**Gate — a full run is fun:** testers finish a run and start another unprompted.
+**Gate — a full run is fun:** testers finish a run and start another unprompted. Procedure in
+`docs/PLAYTEST.md` (M3).
 
 ### M4 — Camp and variance `[ ]`
 
