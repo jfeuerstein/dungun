@@ -60,13 +60,15 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
   // --- Shots ---
   const arrowGeo = new THREE.OctahedronGeometry(1, 0);
   arrowGeo.scale(0.07, 0.07, 0.42);
-  const arrows = new THREE.InstancedMesh(arrowGeo, new THREE.MeshBasicMaterial({ color: FX.bone, depthTest: false }), 320);
+  const arrows = new THREE.InstancedMesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }), 320);
+  arrows.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(320 * 3), 3);
   arrows.frustumCulled = false;
   arrows.renderOrder = 5;
   const trailGeo = new THREE.PlaneGeometry(1, 1);
   trailGeo.rotateX(-Math.PI / 2);
   trailGeo.translate(0, 0, 0.5);
-  const trails = new THREE.InstancedMesh(trailGeo, new THREE.MeshBasicMaterial({ color: FX.teal, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false }), 320);
+  const trails = new THREE.InstancedMesh(trailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false }), 320);
+  trails.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(320 * 3), 3);
   trails.frustumCulled = false;
   trails.renderOrder = 4;
   fx.add(trails, arrows);
@@ -155,6 +157,8 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
   const s = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const arcGeos = new Map<string, THREE.BufferGeometry>();
+  const tint = new THREE.Color();
+  const trailTeal = new THREE.Color(FX.teal);
   let time = 0;
 
   const view: FxView = {
@@ -226,14 +230,19 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
         if (!pr.alive) continue;
         const x = pr.px + (pr.x - pr.px) * alpha;
         const z = pr.pz + (pr.z - pr.pz) * alpha;
-        if (pr.team === 'player' && pr.look === PROJ_LOOK.arrow) {
+        if (pr.team === 'player') {
+          // Shape from the shot (arrow, shard), colour from the build (frame, then trophy).
+          const k = pr.look === PROJ_LOOK.arrow ? 1 : 0.6;
           const yaw = Math.atan2(pr.vx, pr.vz);
           q.setFromAxisAngle(up, yaw);
-          m4.compose(v.set(x, 0.75, z), q, s.set(1, 1, 1));
+          m4.compose(v.set(x, 0.75, z), q, s.set(k * (pr.damage > 25 ? 1.4 : 1), k, k));
           arrows.setMatrixAt(na, m4);
+          tint.setHex(pr.color);
+          arrows.setColorAt(na, tint);
           const sp = Math.sqrt(pr.vx * pr.vx + pr.vz * pr.vz);
-          m4.compose(v.set(x, 0.74, z), q.setFromAxisAngle(up, yaw + Math.PI), s.set(0.07, 1, Math.min(1.6, sp * 0.06)));
+          m4.compose(v.set(x, 0.74, z), q.setFromAxisAngle(up, yaw + Math.PI), s.set(0.07 * k, 1, Math.min(1.6, sp * 0.06) * k));
           trails.setMatrixAt(na, m4);
+          trails.setColorAt(na, pr.color === FX.bone ? trailTeal : tint);
           na++;
         } else {
           const r = pr.radius;
@@ -250,6 +259,8 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
       spitCore.count = ns;
       arrows.instanceMatrix.needsUpdate = true;
       trails.instanceMatrix.needsUpdate = true;
+      if (arrows.instanceColor) arrows.instanceColor.needsUpdate = true;
+      if (trails.instanceColor) trails.instanceColor.needsUpdate = true;
       spits.instanceMatrix.needsUpdate = true;
       spitCore.instanceMatrix.needsUpdate = true;
 
@@ -344,7 +355,9 @@ export function createFxView(fx: THREE.Scene, telegraphs: THREE.Scene, uiRoot: H
             m.rotation.set(0, yaw, 0);
           }
           tm.bg.scale.set(tg.width, 1, tg.length);
-          tm.fill.scale.set(tg.width, 1, tg.length * k);
+          // A live beam (Sparkeel fence) is solid and crackles; a warning fills up over its wind-up.
+          tm.fill.material = tg.active ? tEdgeMat : tFillMat;
+          tm.fill.scale.set(tg.active ? tg.width * (0.8 + 0.4 * Math.sin(time * 50)) : tg.width, 1, tg.active ? tg.length : tg.length * k);
           // A bright tip line racing to the end: the moment it lands is readable.
           tm.edge.scale.set(tg.width, 1, 0.08);
           tm.edge.position.set(tg.x + tg.dx * tg.length * k, 0.031, tg.z + tg.dz * tg.length * k);

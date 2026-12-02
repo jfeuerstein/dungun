@@ -27,7 +27,7 @@ const CSS = `
 .hd-hearts { display: flex; gap: 4px; }
 .hd-heart { width: 18px; height: 16px; background: ${UI.bone}; border: 2px solid ${UI.ink}; border-radius: 3px 3px 9px 9px; box-shadow: 0 2px 0 ${UI.ink}; }
 .hd-heart.empty { background: ${UI.ink2}; }
-.hd-chip { pointer-events: auto; margin-left: auto; background: ${UI.ink}; color: ${UI.bone}; border: 2px solid ${UI.bone2}; border-radius: 9px; padding: 5px 10px; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0.05em; box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-chip { white-space: nowrap; pointer-events: auto; margin-left: auto; background: ${UI.ink}; color: ${UI.bone}; border: 2px solid ${UI.bone2}; border-radius: 9px; padding: 5px 10px; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0.05em; box-shadow: 0 2px 0 ${UI.ink}; }
 .hd-dodge { width: 34px; height: 34px; border-radius: 50%; border: 2px solid ${UI.ink}; background: conic-gradient(${UI.teal} var(--k, 360deg), ${UI.ink2} 0); box-shadow: 0 2px 0 ${UI.ink}; }
 .hd-dodge.ready { background: ${UI.teal}; }
 .hd-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(239,230,210,0.28); background: rgba(22,20,28,0.18); display: none; }
@@ -45,6 +45,25 @@ const CSS = `
 .hd-rotate.on { display: flex; }
 .hd-ticket { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); pointer-events: auto; display: none; align-items: center; gap: 10px; }
 .hd-ticket.on { display: flex; }
+.hd-sheet-wrap { position: absolute; inset: 0; display: none; align-items: flex-end; background: rgba(22,20,28,0.55); pointer-events: auto; z-index: 10; }
+.hd-sheet-wrap.on { display: flex; }
+.hd-sheet { width: 100%; max-height: 82vh; display: flex; flex-direction: column; background: ${UI.ink}; border-top: 3px solid ${UI.bone2}; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+.hd-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; }
+.hd-sheet-title { font-weight: 900; font-size: 18px; letter-spacing: 0.06em; }
+.hd-sheet-body { overflow-y: auto; padding: 0 0 8px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.hd-sheet-foot { padding: 10px 14px 12px; display: flex; justify-content: center; }
+.hd-sec { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: ${UI.bone2}; padding: 10px 14px 4px; }
+.hd-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 14px 4px; touch-action: pan-x; scrollbar-width: none; }
+.hd-row.wrap { flex-wrap: wrap; overflow-x: visible; }
+.hd-tile { flex: 0 0 auto; min-width: 74px; background: ${UI.ink2}; color: ${UI.bone}; border: 2px solid ${UI.plum}; border-radius: 12px; padding: 10px 10px; font: inherit; text-align: left; }
+.hd-tile.on { border-color: ${UI.gold}; background: #3a3426; }
+.hd-tile.wide { min-width: 128px; }
+.hd-tile.small { min-width: 0; padding: 7px 9px; }
+.hd-tile-name { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.hd-tile-sub { font-size: 11px; color: ${UI.bone2}; margin-top: 2px; }
+.hd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid ${UI.ink}; }
+.hd-pitch { font-size: 12px; color: ${UI.bone2}; padding: 2px 14px 2px; min-height: 16px; line-height: 1.35; }
+.hd-btn.small { font-size: 13px; padding: 7px 12px; box-shadow: 0 3px 0 ${UI.ink}; }
 .hd-debug { position: absolute; right: 6px; top: 50px; width: 230px; max-height: 70vh; overflow: auto; pointer-events: auto; background: rgba(22,20,28,0.92); border: 1px solid ${UI.plum}; border-radius: 8px; font: 11px ui-monospace, Menlo, monospace; padding: 6px; touch-action: pan-y; }
 .hd-debug label { display: grid; grid-template-columns: 1fr 70px; gap: 4px; align-items: center; margin: 2px 0; }
 .hd-debug input { width: 70px; font: inherit; background: ${UI.ink2}; color: ${UI.bone}; border: 1px solid ${UI.plum}; border-radius: 3px; }

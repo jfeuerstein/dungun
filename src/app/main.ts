@@ -15,6 +15,9 @@ import { createView } from '../render/view';
 import { el, injectStyles } from '../ui/dom';
 import { Hud } from '../ui/hud';
 import { RotateCard, rotateShown } from '../ui/rotate';
+import { Sandbox } from '../ui/sandbox';
+import { BUILDS } from '../content/builds';
+import { HOLLOWS_ROSTER } from '../content/monsters';
 import { botInput } from './bot';
 import { createHaptics } from './haptics';
 import { createDebugPanel, type DebugPanel } from './debugPanel';
@@ -26,7 +29,7 @@ import { createWorld, type World } from './world';
 /** At most this many sim steps per rendered frame (a long stall does not fast-forward the game). */
 const MAX_STEPS_PER_FRAME = 5;
 
-const MODELS = [...ROOM_MODELS, 'player', 'longbow', 'dagger', 'warhammer', 'gloop', 'stringer'];
+const MODELS = [...ROOM_MODELS, 'player', 'longbow', 'dagger', 'warhammer', 'gloop', 'stringer', 'shellback', 'wisp', 'boomtoad', 'sparkeel'];
 
 async function boot(): Promise<void> {
   const params = parseParams(location.search);
@@ -38,18 +41,34 @@ async function boot(): Promise<void> {
   const view = createView(canvas);
   view.ink.enabled = !params.noink;
   const audio = createAudio({ muted: params.mute });
+  // Starts as soon as the first touch unlocks audio and the loop has decoded.
+  audio.music('hollows_explore');
   const haptics = createHaptics(() => !params.nohaptics && !params.e2e);
   setForceStandins(params.standins);
   await loadModels(MODELS);
 
   const roomDef = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
   let frameId = params.frame && FRAMES[params.frame] ? params.frame : 'longbow';
-  const makeWorld = (): World => createWorld(view, audio, haptics, uiRoot, { seed: params.seed, room: roomDef, frame: frameId, waves: true, perf: params.perf });
+  const startBuild = params.build ? BUILDS.find((b) => b.id === params.build) : undefined;
+  if (startBuild) frameId = startBuild.loadout.frame;
+  // The perf run plays the busiest build there is.
+  const perfBuild = BUILDS.find((b) => b.id === 'pinball');
+  const roster = params.roster ? params.roster.split(',').filter((k) => HOLLOWS_ROSTER.includes(k as (typeof HOLLOWS_ROSTER)[number])) : [...HOLLOWS_ROSTER];
+  const makeWorld = (): World =>
+    createWorld(view, audio, haptics, uiRoot, {
+      seed: params.seed,
+      room: roomDef,
+      frame: frameId,
+      loadout: params.perf ? perfBuild?.loadout : startBuild?.loadout,
+      waves: true,
+      roster: roster.length ? roster : [...HOLLOWS_ROSTER],
+      perf: params.perf,
+    });
   let world: World = makeWorld();
 
   const gestures = new Gestures();
   const hud = new Hud(uiRoot);
-  const showFrameName = (): void => hud.setFrameName(params.blind ? 'SWAP' : FRAMES[frameId].name.toUpperCase());
+  const showFrameName = (): void => hud.setFrameName(params.blind ? 'SWAP' : (FRAMES[frameId].name.split(' ').pop() ?? '').toUpperCase());
   showFrameName();
   hud.frameChip.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -61,6 +80,24 @@ async function boot(): Promise<void> {
     showFrameName();
   });
   hud.frameChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+  let sandboxOpen = false;
+  const sandbox = new Sandbox(
+    (l) => {
+      frameId = l.frame;
+      world.setLoadout(l);
+      showFrameName();
+    },
+    (open) => {
+      sandboxOpen = open;
+      if (open) gestures.cancel();
+    },
+  );
+  uiRoot.appendChild(sandbox.el);
+  hud.buildChip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sandbox.open(world.sim.combat.loadout);
+  });
+  hud.buildChip.addEventListener('pointerdown', (e) => e.stopPropagation());
   const rotate = new RotateCard();
   uiRoot.appendChild(rotate.el);
   let screen: 'title' | 'play' = params.play ? 'play' : 'title';
@@ -176,7 +213,7 @@ async function boot(): Promise<void> {
     let input = gestures.sample();
     if (params.bot) input = botInput(world.sim.tick, input);
     const t0 = performance.now();
-    if (screen === 'play' && !paused) world.step(input);
+    if (screen === 'play' && !paused && !sandboxOpen) world.step(input);
     stats.stepMs?.push(performance.now() - t0);
     for (const e of world.sim.events) eventLog.push(e.type);
   };
@@ -234,6 +271,8 @@ async function boot(): Promise<void> {
         facing: p.facing,
         hp: p.hp,
         frame: world.sim.combat.frame.id,
+        sockets: [world.sim.combat.loadout.weapon[0], world.sim.combat.loadout.weapon[1], world.sim.combat.loadout.armor, world.sim.combat.loadout.boots].map((x) => x?.trophy ?? ''),
+        sandbox: sandboxOpen,
         enemies: world.sim.combat.enemies.filter((e) => e.alive && !e.dummy).length,
         projectiles: world.sim.combat.liveProjectiles,
         wave: world.sim.wave,

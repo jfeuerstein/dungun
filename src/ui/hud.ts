@@ -8,6 +8,8 @@ export class Hud {
   private readonly dodge: HTMLElement;
   /** The weapon frame chip: tap to cycle frames (feel lab). */
   readonly frameChip: HTMLButtonElement;
+  /** Opens the loadout sandbox (feel lab). */
+  readonly buildChip: HTMLButtonElement;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
   private lastHp = -1;
@@ -19,7 +21,10 @@ export class Hud {
     this.hearts = el('div', 'hd-hearts');
     this.dodge = el('div', 'hd-dodge ready');
     this.frameChip = el('button', 'hd-chip');
-    bar.append(this.hearts, this.frameChip, this.dodge);
+    this.buildChip = el('button', 'hd-chip', 'BUILD');
+    this.buildChip.style.marginLeft = '0';
+    this.buildChip.dataset.hd = 'buildChip';
+    bar.append(this.hearts, this.frameChip, this.buildChip, this.dodge);
     this.el.appendChild(bar);
     this.stick = el('div', 'hd-stick');
     this.knob = el('div', 'hd-knob');

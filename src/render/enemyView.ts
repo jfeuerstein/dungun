@@ -176,6 +176,48 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
       if (abd) abd.rotation.x += -windK * 0.7 + (e.state === 'attack' ? 0.4 : 0) + spring.wob * 0.5;
       const body = P('body');
       if (body) body.position.y += Math.abs(Math.sin(ph * 2.2)) * 0.03 * run + windK * 0.08;
+    } else if (def.archetype === 'charger') {
+      // Shellback: legs scuttle; it rocks back on its shell through the wind-up, then ducks and runs.
+      const run = e.state === 'attack' ? 2 : Math.min(1, moving / 1.2);
+      for (let i = 0; i < 3; i++) {
+        const l = P(`leg_L${i}`);
+        const r = P(`leg_R${i}`);
+        const sw = Math.sin(ph * 3 + i * 2.1) * 0.5 * run;
+        if (l) l.rotation.y += sw;
+        if (r) r.rotation.y -= sw;
+      }
+      model.rotation.x = -windK * 0.35 + (e.state === 'attack' ? 0.15 : 0);
+      const shell = P('shell');
+      if (shell) shell.position.y += windK * 0.06 + spring.wob * 0.05;
+    } else if (def.archetype === 'phaser') {
+      // Wisp: floats and sways; arms rise through the wind-up.
+      model.position.y = 0.15 + Math.sin(t * 2.6 + e.seed) * 0.08;
+      const tail = P('tail');
+      if (tail) tail.rotation.z += Math.sin(t * 3 + e.seed) * 0.25;
+      for (const n of ['arm_L', 'arm_R']) {
+        const a = P(n);
+        if (a) a.rotation.x += -windK * 1.4;
+      }
+    } else if (def.archetype === 'bomber') {
+      // Boomtoad: hops; the throat sac and body swell through the wind-up until it bursts.
+      const hop = Math.abs(Math.sin((t * 3.2 + e.seed) * Math.PI)) * Math.min(1, moving / 1.5);
+      model.position.y = hop * 0.25;
+      const sac = P('sac');
+      const swell = 1 + windK * 0.9 + (e.state === 'windup' ? Math.sin(t * 40) * 0.05 * windK : 0);
+      if (sac) sac.scale.multiplyScalar(swell);
+      model.scale.set(1 + windK * 0.25, 1 + windK * 0.2 - hop * 0.05 + spring.wob * 0.2, 1 + windK * 0.25);
+    } else if (def.archetype === 'zapper') {
+      // Sparkeel: floats and undulates along its segments; fins buzz through the wind-up.
+      model.position.y = Math.sin(t * 2 + e.seed) * 0.06;
+      // seg0 and seg1 share the neck pivot (seg0 swings the whole eel): the wave runs seg1..seg5.
+      for (let i = 1; i < 6; i++) {
+        const sgm = P(`seg${i}`);
+        if (sgm) sgm.rotation.y += Math.sin(t * 5 - i * 0.9 + e.seed) * 0.22 * (1 - windK * 0.7);
+      }
+      for (const n of ['fin_L', 'fin_R']) {
+        const f = P(n);
+        if (f) f.rotation.z += Math.sin(t * 60) * 0.3 * windK;
+      }
     }
   };
 
@@ -188,6 +230,8 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
       let ns = 0;
       let nb = 0;
       for (const e of combat.enemies) {
+        // Phased-out Wisps draw as ghosts (trophyFxView), not as bodies.
+        if (e.phased) continue;
         const b = batchFor(e.kind);
         if (b.count >= CAPACITY) continue;
         let spring = springs.get(e.id);
@@ -206,14 +250,15 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
         const z = e.pz + (e.z - e.pz) * alpha;
         b.rig.position.set(x, 0, z);
         b.rig.rotation.set(0, lerpAngle(e.pfacing, e.facing, alpha), 0);
-        b.rig.scale.set(1, 1, 1);
+        const base = MONSTERS[e.kind]?.scale ?? 1;
+        b.rig.scale.set(base, base, base);
         animate(b, e, spring, dt);
         let shadowK = 1;
         if (!e.alive) {
           // Death: a quick swell, then shrink into the floor.
           const k = Math.min(1, e.deadT / 0.35);
           const s = k < 0.25 ? 1 + k * 0.8 : Math.max(0.001, 1.2 * (1 - (k - 0.25) / 0.75));
-          b.rig.scale.set(s, s * (1 - k * 0.5), s);
+          b.rig.scale.set(s * base, s * (1 - k * 0.5) * base, s * base);
           shadowK = Math.max(0, 1 - k);
         }
         b.rig.updateMatrixWorld(true);
@@ -224,7 +269,7 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
         }
         b.count++;
         if (ns < TOTAL && shadowK > 0) {
-          const r = e.radius * 2.4 * shadowK;
+          const r = e.radius * 2.4 * shadowK * (e.dummy ? 1 : 1);
           m4.compose(v.set(x, 0.01, z), q.identity(), sc.set(r, 1, r * 0.8));
           shadows.setMatrixAt(ns++, m4);
         }

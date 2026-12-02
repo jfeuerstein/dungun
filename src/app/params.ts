@@ -28,6 +28,10 @@ export interface Params {
   blind: boolean;
   /** No haptic ticks. */
   nohaptics: boolean;
+  /** Start with a named build (src/content/builds.ts). */
+  build: string | null;
+  /** Comma-separated monsters the feel lab sends (default: the whole Fungal Hollows roster). */
+  roster: string | null;
 }
 
 export function parseParams(search: string): Params {
@@ -53,5 +57,7 @@ export function parseParams(search: string): Params {
     frame: q.get('frame'),
     blind: q.has('blind'),
     nohaptics: q.has('nohaptics'),
+    build: q.get('build'),
+    roster: q.get('roster'),
   };
 }

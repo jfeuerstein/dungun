@@ -11,6 +11,10 @@ export interface HdTestState {
   hp: number;
   /** Weapon frame id. */
   frame: string;
+  /** Trophy ids in Weapon I, Weapon II, Armor, Boots ('' = empty). */
+  sockets: string[];
+  /** The loadout sandbox is open. */
+  sandbox: boolean;
   /** Hostile enemies alive. */
   enemies: number;
   /** Live projectiles (both teams). */

@@ -38,15 +38,17 @@ function urlFor(name: string): string | null {
 const GLOW_ROLES = new Set(['pal_glow']);
 /** Roles drawn with lighter crease lines, so the ground stays calm under the action (docs/ART.md). */
 const CALM_ROLES: Record<string, number> = { pal_floor: 0.55, pal_floor_alt: 0.55 };
+/** Roles drawn see-through, per model (the Wisp is half transparent). */
+const TRANSLUCENT: Record<string, number> = { 'wisp:pal_body': 0.55 };
 
 const templates = new Map<string, THREE.Object3D>();
 /** Where each loaded model came from, for the debug panel and tests. */
 export const modelSource = new Map<string, 'glb' | 'standin'>();
 
-function roleMaterial(cache: Map<string, THREE.Material>, role: string, hex: string): THREE.Material {
+function roleMaterial(cache: Map<string, THREE.Material>, role: string, hex: string, model = ''): THREE.Material {
   let m = cache.get(role);
   if (!m) {
-    m = inkMaterial(hex, { glow: GLOW_ROLES.has(role), inkWeight: CALM_ROLES[role] ?? 1 });
+    m = inkMaterial(hex, { glow: GLOW_ROLES.has(role), inkWeight: CALM_ROLES[role] ?? 1, opacity: TRANSLUCENT[`${model}:${role}`] });
     m.userData.role = role;
     cache.set(role, m);
   }
@@ -93,7 +95,7 @@ function buildStandin(name: string, spec: StandinSpec): THREE.Object3D {
     part.position.set(...p.pivot);
     const pieces = [{ at: p.at, shape: p.shape, role: p.role }, ...(p.extra ?? [])];
     for (const piece of pieces) {
-      const mesh = new THREE.Mesh(shapeGeometry(piece.shape), roleMaterial(mats, piece.role, spec.roles[piece.role] ?? '#ff00ff'));
+      const mesh = new THREE.Mesh(shapeGeometry(piece.shape), roleMaterial(mats, piece.role, spec.roles[piece.role] ?? '#ff00ff', name));
       mesh.position.set(...piece.at);
       mesh.name = `${p.name}_mesh`;
       part.add(mesh);
@@ -127,7 +129,7 @@ function adoptGltf(name: string, scene: THREE.Object3D): THREE.Object3D {
       const role = m.name && m.name.startsWith('pal_') ? m.name.replace(/\.\d+$/, '') : 'pal_misc';
       const std = m as THREE.MeshStandardMaterial;
       const hex = entry?.roles[role] ?? (std.color ? linearToHex(std.color) : '#ff00ff');
-      return roleMaterial(mats, role, hex);
+      return roleMaterial(mats, role, hex, name);
     };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(apply) : apply(mesh.material);
     mesh.geometry = flatGeometry(mesh.geometry);
