@@ -533,7 +533,7 @@ def yaw_score(co, yaw, spec, regions, role, area, allowed, default):
 
 
 # ---------------------------------------------------------------------------------------------- parts
-def assign_parts(d, n, ext, role, area, pa, pb, src_names, spec, parts, regions):
+def assign_parts(d, n, ext, role, area, pa, pb, src_names, spec, parts, regions, allowed, max_tris):
     F = len(n)
     P = len(parts)
     ps = spec["parts"]
@@ -573,7 +573,9 @@ def assign_parts(d, n, ext, role, area, pa, pb, src_names, spec, parts, regions)
         else:
             part[free] = parts.index(ps["default"])
         stats["by_default"] = int(free.sum())
-    part, moved = tidy(part, pa, pb, area, ps["island_keep"], P)
+    # A piece under a few output triangles would vanish in the reduction anyway: colour does not protect it.
+    tiny = 4.0 * float(area.sum()) / max_tris
+    part, moved = tidy(part, pa, pb, area, ps["island_keep"], P, role, allowed, tiny)
     stats["tidied_faces"] = moved
     for k in range(P):
         if (part == k).any():
@@ -646,8 +648,11 @@ def split_piece(faces, members, n, ext):
     return np.array([members[k].part for k in np.stack(D, 1).argmin(1)], np.int64)
 
 
-def tidy(part, pa, pb, area, keep, P, rounds=3):
-    """A part's stray pieces (smaller than keep x its main piece) join the part that surrounds them. Pieces
+def tidy(part, pa, pb, area, keep, P, role, allowed, tiny, rounds=3):
+    """A part's stray pieces (smaller than keep x its main piece) join the neighbouring part they share
+    most edges with, preferring the parts allowed the piece's main role (by area). A piece no neighbour
+    may carry the colour of stays where it is unless it is smaller than `tiny` (texture speckle): the cap
+    seen through the middle of a crown is surrounded by the crown but must not turn into crown. Pieces
     with no neighbour (separate shells) stay."""
     F = len(part)
     moved = 0
@@ -657,6 +662,10 @@ def tidy(part, pa, pb, area, keep, P, rounds=3):
         uniq, inv = np.unique(comp, return_inverse=True)
         carea = np.bincount(inv, weights=area)
         cpart = part[uniq]
+        R = allowed.shape[1]
+        rarea = np.zeros((len(uniq), R))
+        np.add.at(rarea, (inv, role), area)
+        crole = rarea.argmax(1)
         main = np.zeros(P)
         np.maximum.at(main, cpart, carea)
         small = (carea < keep * main[cpart]) & (carea < main[cpart])
@@ -665,8 +674,10 @@ def tidy(part, pa, pb, area, keep, P, rounds=3):
         bp, bq = pa[~same], pb[~same]
         nb = np.zeros((len(uniq), P))
         np.add.at(nb, (inv[bp], part[bq]), 1)
-        target = nb.argmax(1)
-        go = small & (nb.sum(1) > 0)
+        ok = nb * allowed[:, crole].T
+        has_ok = ok.sum(1) > 0
+        target = np.where(has_ok, ok.argmax(1), nb.argmax(1))
+        go = small & (has_ok | ((nb.sum(1) > 0) & (carea < tiny)))
         if not go.any():
             break
         face_go = go[inv]
@@ -710,11 +721,99 @@ def straighten(co, ring, iters=4):
     co[ring] = p - np.outer((p - c) @ nrm, nrm)
 
 
-def cap_holes(co, tri, role):
-    """Close every open loop with a fan of triangles to the loop's centroid. Loops are traced along the
-    open half-edges (each runs against its face's winding, so the caps wind like their neighbours and
-    the part stays consistently oriented); a vertex where two loops touch is simply visited twice, which a
-    fan handles (an n-gon fill would not). Each cap takes the most common role around its loop."""
+def edge_keys(a, b, n):
+    """One integer per undirected edge (a, b) of a mesh with n vertices."""
+    lo, hi = np.minimum(a, b).astype(np.int64), np.maximum(a, b).astype(np.int64)
+    return lo * n + hi
+
+
+def open_edge_keys(tri, n):
+    """Keys (edge_keys) of the edges only one face uses: the holes a mesh already has."""
+    he = np.stack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]], 1).reshape(-1, 2)
+    k, cnt = np.unique(edge_keys(he[:, 0], he[:, 1], n), return_counts=True)
+    return k[cnt == 1]
+
+
+def loop_frame(p):
+    """Centroid, unit normal and size of a ring of points (its best plane)."""
+    c = p.mean(0)
+    _, _, vt = np.linalg.svd(p - c, full_matrices=False)
+    return c, vt[2], float(np.ptp(p, axis=0).max())
+
+
+def inside_polygon(pts, poly):
+    """Which 2D points lie inside the 2D polygon (even-odd rule)."""
+    x, y = pts[:, 0:1], pts[:, 1:2]
+    x0, y0 = poly[:, 0], poly[:, 1]
+    x1, y1 = np.roll(x0, -1), np.roll(y0, -1)
+    cross = (y0 > y) != (y1 > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xi = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+    return ((cross & (x < xi)).sum(1) % 2) == 1
+
+
+def nested_pairs(co, rings):
+    """Pairs (outer, inner) of cut loops that bound one ring-shaped hole: nearly coplanar, the inner one
+    inside the outer one and winding the other way round (a ring-shaped piece, such as a crown or a collar,
+    cut off a surface leaves one). Each loop is in at most one pair."""
+    frames = [loop_frame(co[r]) for r in rings]
+    order = sorted(range(len(rings)), key=lambda i: -frames[i][2])
+    taken, pairs = set(), []
+    for i in order:
+        if i in taken or len(rings[i]) < 3:
+            continue
+        c, n, size = frames[i]
+        u = np.cross(n, [1.0, 0, 0] if abs(n[0]) < 0.9 else [0, 1.0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(n, u)
+        flat = lambda q: np.stack([(q - c) @ u, (q - c) @ v], 1)
+        outer = flat(co[rings[i]])
+        area = lambda q: 0.5 * float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))
+        for j in order:
+            if j == i or j in taken or len(rings[j]) < 3 or frames[j][2] >= size:
+                continue
+            cj, nj, _ = frames[j]
+            if abs(float(n @ nj)) < 0.8 or abs(float((cj - c) @ n)) > 0.1 * size:
+                continue
+            inner = flat(co[rings[j]])
+            if not inside_polygon(inner, outer).all() or area(inner) * area(outer) >= 0:
+                continue
+            pairs.append((i, j))
+            taken.update((i, j))
+            break
+    return pairs
+
+
+def bridge(co, a, b):
+    """Triangles joining loop a to loop b, which bound one ring-shaped hole and wind opposite ways. Each
+    triangle uses one loop edge in the loop's own direction (as a fan does, so the strip winds like its
+    neighbours); the strip advances along whichever loop gives the shorter diagonal."""
+    b = b[::-1]
+    j0 = int(np.argmin(np.linalg.norm(co[b] - co[a[0]], axis=1)))
+    b = np.roll(b, -j0)
+    n, m = len(a), len(b)
+    out, i, j = [], 0, 0
+    while i < n or j < m:
+        ai, an = a[i % n], a[(i + 1) % n]
+        bj, bn = b[j % m], b[(j + 1) % m]
+        step_a = j >= m or (i < n and np.linalg.norm(co[an] - co[bj]) <= np.linalg.norm(co[ai] - co[bn]))
+        if step_a:
+            out.append([int(ai), int(an), int(bj)])
+            i += 1
+        else:
+            out.append([int(bn), int(bj), int(ai)])
+            j += 1
+    return out
+
+
+def cap_holes(co, tri, role, keep_open=None):
+    """Close the holes the cut made. `keep_open(a, b)` marks open half-edges that were already open in the
+    input (an open ring, a cape's hem); a loop made only of those is left open. Loops are traced along the
+    open half-edges (each runs against its face's winding, so the caps wind like their neighbours and the
+    part stays consistently oriented). Two loops that bound one ring-shaped hole are bridged with a strip;
+    any other loop gets a fan of triangles to its centroid (a vertex where two loops touch is simply
+    visited twice, which a fan handles and an n-gon fill would not). Each cap takes the most common role
+    around its loop(s)."""
     F = len(tri)
     he = np.stack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]], 1).reshape(-1, 2)
     owner = np.repeat(np.arange(F), 3)
@@ -723,13 +822,12 @@ def cap_holes(co, tri, role):
     _, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
     open_ = cnt[inv] == 1
     starts, ends, own = he[open_, 1], he[open_, 0], owner[open_]
+    was_open = keep_open(starts, ends) if keep_open is not None else np.zeros(len(starts), bool)
     out = {}
     for i, u in enumerate(starts.tolist()):
         out.setdefault(u, []).append(i)
     used = np.zeros(len(starts), bool)
-    new_co, new_tri, new_role = [], [], []
-    nv = len(co)
-    loops = unclosed = 0
+    loops, unclosed = [], 0
     for i in range(len(starts)):
         if used[i]:
             continue
@@ -744,28 +842,45 @@ def cap_holes(co, tri, role):
         if int(ends[loop[-1]]) != int(starts[loop[0]]):
             unclosed += len(loop)
             continue
+        if was_open[loop].all():
+            continue
         straighten(co, starts[loop])
+        loops.append(np.array(loop))
+    rings = [starts[lp] for lp in loops]
+    pairs = nested_pairs(co, rings)
+    paired = {k for pr in pairs for k in pr}
+    new_co, new_tri, new_role = [], [], []
+    nv = len(co)
+    for oi, ii in pairs:
+        strip = bridge(co, rings[oi], rings[ii])
+        new_tri += strip
+        new_role += [np.bincount(role[own[np.concatenate([loops[oi], loops[ii]])]]).argmax()] * len(strip)
+    for k, loop in enumerate(loops):
+        if k in paired:
+            continue
         c = nv + len(new_co)
         new_co.append(co[starts[loop]].mean(0))
-        new_tri += [[int(starts[k]), int(ends[k]), c] for k in loop]
-        r = np.bincount(role[own[loop]]).argmax()
-        new_role += [r] * len(loop)
-        loops += 1
-    if not new_co:
+        new_tri += [[int(starts[q]), int(ends[q]), c] for q in loop]
+        new_role += [np.bincount(role[own[loop]]).argmax()] * len(loop)
+    if not new_tri:
         return co, tri, role, 0, unclosed
-    return (np.vstack([co, np.array(new_co)]), np.vstack([tri, np.array(new_tri, np.int64)]),
-            np.concatenate([role, np.array(new_role, np.int64)]), loops, unclosed)
+    if new_co:
+        co = np.vstack([co, np.array(new_co)])
+    return (co, np.vstack([tri, np.array(new_tri, np.int64)]),
+            np.concatenate([role, np.array(new_role, np.int64)]), len(loops) - len(pairs), unclosed)
 
 
-def dense_part(name, co, tri, role, lab, pal):
-    """The part's faces as a closed mesh (the holes the cut left are capped). Returns vertices, triangles,
-    role and Lab per face (caps: their role's colour), the number of caps and of edges left open."""
+def dense_part(name, co, tri, role, lab, pal, input_open):
+    """The part's faces as a closed mesh (the holes the cut left are capped; holes the input already had,
+    `input_open` from open_edge_keys over the whole mesh, stay open). Returns vertices, triangles, role and
+    Lab per face (caps: their role's colour), the number of caps and of edges left open."""
     keep = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])
     tri, role, lab = tri[keep], role[keep], lab[keep]
     used, inv = np.unique(tri, return_inverse=True)
     v, t = co[used].copy(), inv.reshape(-1, 3)
     n0 = len(t)
-    v, t, r, caps, left = cap_holes(v, t, role)
+    n = len(co)
+    v, t, r, caps, left = cap_holes(v, t, role, lambda a, b: np.isin(edge_keys(used[a], used[b], n), input_open))
     lb = np.concatenate([lab, pal.role_lab[r[n0:]]]) if len(r) > n0 else lab
     return {"co": v, "tri": t, "role": r, "lab": lb, "caps": caps, "open_edges": left, "n_surface": n0}
 
@@ -1050,15 +1165,17 @@ def main():
     # parts
     cen, area = tri_geometry(co, d["tri"])
     n = normalized(cen, pinfo["frame"])
-    part, pstats = assign_parts(d, n, pinfo["frame"][1], role, area, pa, pb, src_names, spec, parts, regions)
+    part, pstats = assign_parts(d, n, pinfo["frame"][1], role, area, pa, pb, src_names, spec, parts, regions, allowed,
+                                pj["max_tris"])
     REPORT["parts"] = pstats
     tl.log("parts: %s" % ", ".join("%s %d" % kv for kv in pstats["faces_per_part"].items()))
     lap("parts")
 
     dense = []
+    input_open = open_edge_keys(d["tri"], len(co))
     for k, pname in enumerate(parts):
         sel = part == k
-        dp = dense_part(pname, co, d["tri"][sel], role[sel], lab[sel], pal)
+        dp = dense_part(pname, co, d["tri"][sel], role[sel], lab[sel], pal, input_open)
         dp["area"] = float(area[sel].sum())
         dense.append(dp)
         if dp["open_edges"]:

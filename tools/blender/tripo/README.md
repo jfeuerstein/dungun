@@ -225,10 +225,15 @@ A region:
    bounding box where the scripted model's is: centred in x and y like it, standing on its floor (the
    hovering wisp and sparkeel keep their gap). This keeps the joints in `parts.json` on the right spots.
 5. **Parts** on the dense mesh: input mesh names, then the regions in order, then reach, then the default
-   part; stray pieces are tidied into the part around them.
+   part; stray pieces are tidied into the part around them, if that part may carry their colour (a
+   piece smaller than a few output triangles goes regardless: it is texture speckle). So the cap seen
+   through the middle of the Spore Queen's crown stays cap instead of becoming a gold disc.
 6. **Split and cap.** One closed mesh per part: every hole the cut leaves is traced along its open edges
-   and capped with a fan to its centre (each cap takes the role around it). A flat cut rim is first moved
-   onto its plane and relaxed, so it reduces to a few long edges instead of a zig-zag.
+   and capped with a fan to its centre (each cap takes the role around it). Two loops that bound one
+   ring-shaped hole (a crown or collar cut off a surface leaves an inner and an outer loop) are bridged
+   with a strip instead, since two fans would fill the middle. Holes the input already had (an open ring,
+   a hem) stay open. A flat cut rim is first moved onto its plane and relaxed, so it reduces to a few
+   long edges instead of a zig-zag.
 7. **Reduce** each part to its share of the budget (collapse decimation, retried until it fits). Roles are
    carried from the dense part to each reduced face by a vote of the nearest dense faces (reading the
    texture again through decimated UVs would be fragile at seams), kept to the part's allowed roles,
@@ -257,14 +262,14 @@ budget is `max_tris` from `parts.json`):
 | --- | --- | --- | --- | --- |
 | gloop | 1,080 / 1,200 | 98.3 % (99.3 %) | 98.8 % (99.3 %) | 270, right |
 | gloop, meshopt, decoded | 1,080 / 1,200 | 98.4 % (99.3 %) | 98.9 % (99.4 %) | 270, right |
-| player | 1,613 / 1,800 | 92.6 % (92.9 %) | 90.8 % (89.0 %) | 180, right |
+| player | 1,613 / 1,800 | 92.8 % (93.3 %) | 90.8 % (89.3 %) | 180, right |
 | player, segmented, colours from its twin | 1,616 / 1,800 | 92.0 % (92.7 %) | 99.4 % (99.0 %) | 180, right |
-| stringer | 1,048 / 1,200 | 95.5 % (97.4 %) | 92.7 % (95.4 %) | 90, right |
-| shellback | 1,072 / 1,200 | 93.5 % (95.8 %) | 76.8 % (67.8 %) | 270, right |
-| wisp | 1,076 / 1,200 | 98.9 % (97.1 %) | 87.4 % (87.8 %) | 90, right |
-| boomtoad | 1,070 / 1,200 | 93.0 % (92.8 %) | 86.8 % (86.7 %) | 180, right |
+| stringer | 1,056 / 1,200 | 95.5 % (97.4 %) | 92.7 % (95.4 %) | 90, right |
+| shellback | 1,072 / 1,200 | 93.5 % (95.8 %) | 76.7 % (68.0 %) | 270, right |
+| wisp | 1,074 / 1,200 | 98.0 % (97.8 %) | 86.9 % (88.4 %) | 90, right |
+| boomtoad | 1,072 / 1,200 | 93.1 % (92.9 %) | 86.9 % (86.8 %) | 180, right |
 | sparkeel | 1,070 / 1,200 | 92.3 % (90.2 %) | 84.4 % (79.7 %) | 270, right (close call, warned) |
-| sporequeen | 3,592 / 4,000 | 91.8 % (93.8 %) | 91.5 % (92.6 %) | 90, right |
+| sporequeen | 3,588 / 4,000 | 91.3 % (95.2 %) | 91.0 % (94.0 %) | 90, right |
 
 Part agreement is reported, not asserted: a Tripo sculpt will not share the scripted model's cut lines.
 Most of the role disagreement is at colour borders and on the caps inside the model (3 to 15 % of the
