@@ -47,7 +47,14 @@ const INK_VERT = /* glsl */ `
     in float instanceFlash;
     out float vFlash;
   #endif
+  #ifdef PALETTE
+    in float role;
+    flat out int vRole;
+  #endif
   void main() {
+    #ifdef PALETTE
+      vRole = int(role + 0.5);
+    #endif
     vec4 local = vec4(position, 1.0);
     vec3 n = normal;
     #ifdef USE_INSTANCING
@@ -79,16 +86,30 @@ const INK_FRAG = /* glsl */ `
   #ifdef INSTANCED_FLASH
     in float vFlash;
   #endif
+  #ifdef PALETTE
+    flat in int vRole;
+    uniform vec3 uPalette[PALETTE_SIZE];
+    uniform float uGlows[PALETTE_SIZE];
+    uniform float uInks[PALETTE_SIZE];
+  #endif
   layout(location = 0) out vec4 gColor;
   layout(location = 1) out vec4 gNormal;
   void main() {
     // Geometry carries flat per-face normals (models.ts), so faces seen edge-on stay stable.
+    vec3 base = uColor;
+    float glow = uGlow;
+    float inkW = uInkWeight;
+    #ifdef PALETTE
+      base = uPalette[vRole];
+      glow = uGlows[vRole];
+      inkW = uInks[vRole];
+    #endif
     vec3 vn = normalize(vNormalV);
     vec3 n = normalize((vec4(vn, 0.0) * viewMatrix).xyz);
     float ndl = dot(n, normalize(uLight));
-    vec3 lit = uColor * mix(0.94, 1.04, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-    vec3 col = ndl > uTerminator ? lit : uColor * uShadow;
-    col = mix(col, uColor, uGlow);
+    vec3 lit = base * mix(0.94, 1.04, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+    vec3 col = ndl > uTerminator ? lit : base * uShadow;
+    col = mix(col, base, glow);
     float flash = uFlash;
     #ifdef INSTANCED_FLASH
       flash = max(flash, vFlash);
@@ -96,7 +117,7 @@ const INK_FRAG = /* glsl */ `
     col = mix(col, vec3(1.0, 0.97, 0.9), flash);
     gColor = vec4(col, uOpacity);
     // View-space normal for crease lines; alpha 1 = takes ink, 0 = never inked (glow).
-    gNormal = vec4(vn * 0.5 + 0.5, (1.0 - uGlow) * uOpacity * uInkWeight);
+    gNormal = vec4(vn * 0.5 + 0.5, (1.0 - glow) * uOpacity * inkW);
   }
 `;
 
@@ -131,6 +152,42 @@ export function inkMaterial(hex: number | string, opts: InkOptions = {}): THREE.
   });
   mat.name = `ink:${typeof hex === 'number' ? hex.toString(16) : hex}`;
   return mat;
+}
+
+/** Entries a palette material can hold. */
+export const PALETTE_SIZE = 32;
+
+export interface PaletteEntry {
+  hex: string;
+  /** Unlit and never inked. */
+  glow: boolean;
+  /** Crease line strength. */
+  ink: number;
+}
+
+/**
+ * One material for a whole model: each vertex carries a `role` index into a palette of colours (and
+ * glow and ink weights), so every part draws in one call whatever colours it has, and recolouring a
+ * role is a uniform change.
+ */
+export function paletteMaterial(entries: readonly PaletteEntry[], opacity = 1): THREE.ShaderMaterial {
+  if (entries.length > PALETTE_SIZE) throw new Error(`palette of ${entries.length} entries is over ${PALETTE_SIZE}`);
+  const m = inkMaterial(entries[0]?.hex ?? '#ff00ff', { opacity });
+  const colors: THREE.Color[] = [];
+  const glows: number[] = [];
+  const inks: number[] = [];
+  for (let i = 0; i < PALETTE_SIZE; i++) {
+    const e = entries[i];
+    colors.push(hexColor(e?.hex ?? '#ff00ff'));
+    glows.push(e?.glow ? 1 : 0);
+    inks.push(e?.ink ?? 1);
+  }
+  m.uniforms.uPalette = { value: colors };
+  m.uniforms.uGlows = { value: glows };
+  m.uniforms.uInks = { value: inks };
+  m.defines = { ...(m.defines ?? {}), PALETTE: '', PALETTE_SIZE: String(PALETTE_SIZE) };
+  m.userData.palette = entries.map((e) => ({ ...e }));
+  return m;
 }
 
 /**

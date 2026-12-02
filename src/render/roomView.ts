@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CELL, WALL_THICK, cellCentre, type Prop, type Room } from '../sim/room';
+import { paletteMaterial, type PaletteEntry } from './look';
 import { makeModel } from './models';
 
 /** Every model a room can use. */
@@ -110,8 +111,11 @@ export function buildRoomView(room: Room): RoomView {
     }
   });
 
-  // Merge every static piece into one geometry per material.
-  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  // Merge every static piece into one mesh with one room palette: each piece's role indices are
+  // remapped into the room's palette (kit pieces share colours), so the whole room is one draw call.
+  const entries: PaletteEntry[] = [];
+  const keyIndex = new Map<string, number>();
+  const geos: THREE.BufferGeometry[] = [];
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
@@ -124,19 +128,31 @@ export function buildRoomView(room: Room): RoomView {
     o.traverse((c) => {
       const mesh = c as THREE.Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      const palette = (mesh.material.userData.palette as PaletteEntry[] | undefined) ?? [];
       const g = mesh.geometry.clone();
       g.applyMatrix4(mesh.matrixWorld);
-      const list = byMat.get(mesh.material) ?? [];
-      list.push(g);
-      byMat.set(mesh.material, list);
+      const role = g.getAttribute('role');
+      if (role) {
+        for (let i = 0; i < role.count; i++) {
+          const e = palette[Math.round(role.getX(i))];
+          const key = e ? `${e.hex}|${e.glow ? 1 : 0}|${e.ink}` : 'none';
+          let idx = keyIndex.get(key);
+          if (idx === undefined) {
+            idx = entries.length;
+            keyIndex.set(key, idx);
+            entries.push(e ?? { hex: '#ff00ff', glow: false, ink: 1 });
+          }
+          role.setX(i, idx);
+        }
+      }
+      geos.push(g);
     });
   }
   const merged: THREE.Mesh[] = [];
-  for (const [mat, geos] of byMat) {
-    const g = mergeGeometries(geos, false);
-    for (const x of geos) x.dispose();
-    if (!g) continue;
-    const mesh = new THREE.Mesh(g, mat);
+  const g = mergeGeometries(geos, false);
+  for (const x of geos) x.dispose();
+  if (g) {
+    const mesh = new THREE.Mesh(g, paletteMaterial(entries));
     mesh.name = 'room-static';
     mesh.matrixAutoUpdate = false;
     group.add(mesh);

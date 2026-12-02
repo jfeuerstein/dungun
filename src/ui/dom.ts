@@ -23,12 +23,12 @@ const CSS = `
 .hd-root { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif; color: ${UI.bone}; }
 .hd-root * { box-sizing: border-box; }
 .hd-safe { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.hd-hud { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; align-items: center; gap: 10px; }
+.hd-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 6px; }
 .hd-hearts { display: flex; gap: 4px; }
-.hd-heart { width: 18px; height: 16px; background: ${UI.bone}; border: 2px solid ${UI.ink}; border-radius: 3px 3px 9px 9px; box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-heart { width: 15px; height: 14px; background: ${UI.bone}; border: 2px solid ${UI.ink}; border-radius: 3px 3px 9px 9px; box-shadow: 0 2px 0 ${UI.ink}; }
 .hd-heart.empty { background: ${UI.ink2}; }
-.hd-chip { white-space: nowrap; pointer-events: auto; margin-left: auto; background: ${UI.ink}; color: ${UI.bone}; border: 2px solid ${UI.bone2}; border-radius: 9px; padding: 5px 10px; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0.05em; box-shadow: 0 2px 0 ${UI.ink}; }
-.hd-dodge { width: 34px; height: 34px; border-radius: 50%; border: 2px solid ${UI.ink}; background: conic-gradient(${UI.teal} var(--k, 360deg), ${UI.ink2} 0); box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-chip { white-space: nowrap; pointer-events: auto; margin-left: auto; background: ${UI.ink}; color: ${UI.bone}; border: 2px solid ${UI.bone2}; border-radius: 9px; padding: 5px 8px; font: inherit; font-weight: 800; font-size: 12px; letter-spacing: 0.05em; box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-dodge { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; border: 2px solid ${UI.ink}; background: conic-gradient(${UI.teal} var(--k, 360deg), ${UI.ink2} 0); box-shadow: 0 2px 0 ${UI.ink}; }
 .hd-dodge.ready { background: ${UI.teal}; }
 .hd-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(239,230,210,0.28); background: rgba(22,20,28,0.18); display: none; }
 .hd-stick.on { display: block; }
