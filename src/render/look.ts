@@ -73,6 +73,7 @@ const INK_FRAG = /* glsl */ `
   uniform float uGlow;
   uniform float uOpacity;
   uniform float uFlash;
+  uniform float uInkWeight;
   in vec3 vWorld;
   in vec3 vNormalV;
   #ifdef INSTANCED_FLASH
@@ -95,13 +96,15 @@ const INK_FRAG = /* glsl */ `
     col = mix(col, vec3(1.0, 0.97, 0.9), flash);
     gColor = vec4(col, uOpacity);
     // View-space normal for crease lines; alpha 1 = takes ink, 0 = never inked (glow).
-    gNormal = vec4(vn * 0.5 + 0.5, (1.0 - uGlow) * uOpacity);
+    gNormal = vec4(vn * 0.5 + 0.5, (1.0 - uGlow) * uOpacity * uInkWeight);
   }
 `;
 
 export interface InkOptions {
   /** Unlit and never inked (eyes, fungus glow). */
   glow?: boolean;
+  /** Strength of the crease lines inside this material, 0..1 (floors are drawn calm). */
+  inkWeight?: number;
   /** < 1 draws see-through (the Wisp), without depth write. */
   opacity?: number;
 }
@@ -119,6 +122,7 @@ export function inkMaterial(hex: number | string, opts: InkOptions = {}): THREE.
       uGlow: { value: opts.glow ? 1 : 0 },
       uOpacity: { value: opacity },
       uFlash: { value: 0 },
+      uInkWeight: { value: opts.inkWeight ?? 1 },
     },
     vertexShader: INK_VERT,
     fragmentShader: INK_FRAG,
@@ -283,10 +287,12 @@ export function createInkPass(): InkPass {
         turn = max(turn, (1.0 - dot(a, nr.xyz * 2.0 - 1.0)) * nr.a);
         turn = max(turn, (1.0 - dot(a, nu.xyz * 2.0 - 1.0)) * nu.a);
         turn = max(turn, (1.0 - dot(a, nd.xyz * 2.0 - 1.0)) * nd.a);
-        float crease = smoothstep(0.18, 0.32, turn) * n0.a;
+        // Faces seen edge-on crowd many creases into a few pixels: fade them out there.
+        float facing = smoothstep(0.12, 0.32, a.z);
+        float crease = smoothstep(0.18, 0.32, turn) * n0.a * facing;
 
         // Glow pixels keep their outer silhouette but no inner lines.
-        float inkable = max(n0.a, max(max(nl.a, nr.a), max(nu.a, nd.a)));
+        float inkable = min(1.0, 2.0 * max(n0.a, max(max(nl.a, nr.a), max(nu.a, nd.a))));
         float line = max(sil * inkable, crease);
         c = mix(c, uInk, clamp(line, 0.0, 1.0) * 0.92);
 

@@ -36,6 +36,8 @@ function urlFor(name: string): string | null {
 
 /** Roles drawn unlit and never inked. */
 const GLOW_ROLES = new Set(['pal_glow']);
+/** Roles drawn with lighter crease lines, so the ground stays calm under the action (docs/ART.md). */
+const CALM_ROLES: Record<string, number> = { pal_floor: 0.55, pal_floor_alt: 0.55 };
 
 const templates = new Map<string, THREE.Object3D>();
 /** Where each loaded model came from, for the debug panel and tests. */
@@ -44,7 +46,7 @@ export const modelSource = new Map<string, 'glb' | 'standin'>();
 function roleMaterial(cache: Map<string, THREE.Material>, role: string, hex: string): THREE.Material {
   let m = cache.get(role);
   if (!m) {
-    m = inkMaterial(hex, { glow: GLOW_ROLES.has(role) });
+    m = inkMaterial(hex, { glow: GLOW_ROLES.has(role), inkWeight: CALM_ROLES[role] ?? 1 });
     m.userData.role = role;
     cache.set(role, m);
   }

@@ -61,9 +61,13 @@ export function buildRoomView(room: Room): RoomView {
   const hd = room.depth / 2;
   const centreCol = (room.cols - 1) / 2;
 
+  // The stairs piece is its own floor tile with a hole in it: no plain tile under it.
+  const holes = new Set<string>();
+  for (const p of room.props) if (p.kind === 'stairs_down') holes.add(`${p.x.toFixed(2)},${p.z.toFixed(2)}`);
   for (let r = 0; r < room.rows; r++) {
     for (let c = 0; c < room.cols; c++) {
       const at = cellCentre(room, c, r);
+      if (holes.has(`${at.x.toFixed(2)},${at.z.toFixed(2)}`)) continue;
       const v = room.tiles[r * room.cols + c];
       placements.push({ name: FLOORS[v], x: at.x, y: 0, z: at.z, rot: ((r * 7 + c * 3) % 4) * (Math.PI / 2) });
     }

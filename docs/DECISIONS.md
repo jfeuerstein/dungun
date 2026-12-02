@@ -43,3 +43,11 @@ last. Entries are tagged with the milestone they were made in.
 14. *[M1]* **First-pass frame numbers:** Longbow 10 dmg / 0.5 s, 22 m/s arrows, 14 m range; Daggers
     6 dmg / 0.16 s, 1.8 m reach, ±66° arc, only while moving; Warhammer 45 dmg AoE r 2 m, 0.8 s charge,
     2.4 m reach. Gloop 40 hp, Stringer 30 hp. All in `src/content/`, all for the playtest to move.
+15. *[M1]* **Floors take lighter ink.** The Blender floor tiles are flagstones with real grooves; at
+    full strength their crease lines made the ground busier than the fighters. Floor roles draw creases
+    at 0.55 strength (`CALM_ROLES` in `src/render/models.ts`), and creases fade on faces seen nearly
+    edge-on, where they crowd into noise.
+16. *[M1]* **Kit deviations accepted from the modelling pass:** the door is a portal, not an arch (a
+    1.4 x 2 m opening leaves no room for an arch in a 2.4 m wall); the stairs hole is 1 m deep (0.2 m
+    read as a puddle); the trophy token is 0.3 x 0.23 m. The stairs piece replaces the floor tile in
+    its cell.
