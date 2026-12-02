@@ -219,8 +219,8 @@ Procedure in `docs/PLAYTEST.md` (M2).
 ### M5 — Polish and v1.0 `[ ]`
 
 - [x] Settings: shake and flash sliders, volumes, quality, handedness (pause sheet, auto-pause when hidden)
-- [ ] Real-device performance pass (owner, on the phone) and adaptive quality (done: steps the render
-      scale down after sustained long frames); audio mix pass
+- [ ] Real-device performance pass (owner, on the phone); adaptive quality done (steps the render scale
+      down after sustained long frames); audio mix pass done (every file levelled, `src/audio/mix.ts`)
 - [x] Balance pass from bots (`npm run balance`, DECISIONS 39); playtest notes still to come
 - [x] Icon, launch screens, install hint; offline and update flow verified in CI (`e2e:pwa`), on device by the owner
 - [x] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone (`tests/sim/content.test.ts`)

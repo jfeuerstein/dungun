@@ -111,6 +111,12 @@ CC0 only, every file with its source page, author and licence in `assets/audio/L
 Shipped as mono (SFX) or stereo (music) MP3, loudness-normalised. `assets/audio/manifest.json`
 maps sound ids to files. Budgets: SFX under 2 MB total, music under 6 MB total.
 
+The mix: `node tools/audio/levels.mjs` measures every SFX file's mean level into
+`assets/audio/levels.json` (rerun after rebuilding the audio); `src/audio/mix.ts` brings each file to one
+reference level (-19 dBFS mean), so variants match and a call-site gain of 1 is the same loudness for
+every sound. Per-event gains live at the call sites (`src/app/world.ts`); deliberate exceptions
+(hurt and telegraph +2–3 dB, the campfire bed -3 dB) are `FAMILY_OFFSET_DB`.
+
 Sound families (each with 3+ variants so repeats do not machine-gun): `impact_thunk`,
 `impact_squish`, `impact_crackle`, `impact_ping`, `impact_chime`; plus `bow_release`,
 `dagger_swish`, `hammer_charge`, `hammer_slam`, `dodge`, `player_hurt`, `enemy_hurt`, `enemy_die`,

@@ -117,6 +117,9 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       case 'pickup':
         audio.play('pickup', { gain: 0.9 });
         break;
+      case 'floor':
+        audio.play('stairs', { gain: 0.7, jitter: 0 });
+        break;
       case 'bossDown':
         audio.cue('relic_swell', 0.9);
         frameShake += 0.4;

@@ -141,3 +141,7 @@ last. Entries are tagged with the milestone they were made in.
 42. *[M5]* **Launch screens:** iOS shows a white flash at launch from the home screen unless it has an
     `apple-touch-startup-image` for that exact screen; the icon script now also draws one per current
     iPhone size (six, about 22 kB each).
+43. *[M5]* **Audio mix:** the files were loudness-normalised at build, but short sounds still measured
+    from -27 to -13 dB mean, 3–5 dB apart within a family; the dagger swish (six times a second) was the
+    loudest sound in the game. Every file is now levelled to -19 dB from a measured table, with hurt and
+    telegraph sounds 2–3 dB above it. The unused `stairs` sound now plays on a new floor.

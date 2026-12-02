@@ -7,8 +7,9 @@
  *
  * `play(id)` picks a variant (never the same one twice in a row), adds a little pitch jitter, and
  * limits voices per id so a storm of hits never piles up. Music tracks loop and cross-fade; a combat
- * layer can be faded over the explore loop.
+ * layer can be faded over the explore loop. Each file is levelled into the mix by src/audio/mix.ts.
  */
+import { levelGain } from './mix';
 
 interface MusicEntry {
   file: string;
@@ -46,12 +47,6 @@ export interface PlayOpts {
 /** Simultaneous voices allowed per sound id. */
 const VOICES_PER_ID = 4;
 
-/**
- * Per-id level trims, linear (the files are loudness-normalised but spiky sounds land quieter: the
- * crackles sit about 3 dB under the other impact families).
- */
-const TRIM: Record<string, number> = { impact_crackle: 1.4, ui_tap: 1.3, ui_back: 1.3, pickup: 1.3, socket: 1.3 };
-
 export interface AudioEngine {
   /** Call from a user gesture. Creates/resumes the context and starts decoding. */
   unlock(): void;
@@ -74,7 +69,8 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
   let ctx: AudioContext | null = null;
   let sfxBus: GainNode | null = null;
   let musicBus: GainNode | null = null;
-  const buffers = new Map<string, AudioBuffer[]>();
+  /** Decoded variants of each sound, with the gain that levels each (src/audio/mix.ts). */
+  const buffers = new Map<string, { buf: AudioBuffer; gain: number }[]>();
   const musicBuffers = new Map<string, AudioBuffer>();
   const lastVariant = new Map<string, number>();
   const voices = new Map<string, AudioBufferSourceNode[]>();
@@ -112,10 +108,10 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
     }
     await Promise.all(
       Object.entries(MANIFEST.sfx).map(async ([id, files]) => {
-        const list: AudioBuffer[] = [];
+        const list: { buf: AudioBuffer; gain: number }[] = [];
         for (const f of files) {
           const b = await fetchDecode(f);
-          if (b) list.push(b);
+          if (b) list.push({ buf: b, gain: levelGain(id, f) });
         }
         if (list.length) buffers.set(id, list);
       }),
@@ -210,11 +206,11 @@ export function createAudio(opts: { muted: boolean }): AudioEngine {
         }
       }
       const src = ctx.createBufferSource();
-      src.buffer = list[i];
+      src.buffer = list[i].buf;
       const jitter = o.jitter ?? 0.06;
       src.playbackRate.value = (o.rate ?? 1) * (1 + (rand() * 2 - 1) * jitter);
       const gain = ctx.createGain();
-      gain.gain.value = (o.gain ?? 1) * (TRIM[id] ?? 1);
+      gain.gain.value = (o.gain ?? 1) * list[i].gain;
       let node: AudioNode = src.connect(gain);
       if (o.pan !== undefined && typeof ctx.createStereoPanner === 'function') {
         const p = ctx.createStereoPanner();
