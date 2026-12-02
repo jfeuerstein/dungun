@@ -174,7 +174,7 @@ export class Combat {
   setLoadout(l: Loadout, player?: Player): void {
     const f = FRAMES[l.frame];
     if (!f) throw new Error(`unknown frame '${l.frame}'`);
-    this.loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots };
+    this.loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots, relic: l.relic ?? null };
     this.frame = f;
     this.compiled = compileLoadout(this.loadout);
     this.refeel();
@@ -270,6 +270,8 @@ export class Combat {
       partner: -1,
       spawnT: 0,
       pattern: 0,
+      mutation: null,
+      mutT: 0,
     };
     this.enemies.push(e);
     return e;
@@ -556,6 +558,8 @@ export class Combat {
       dx = 0;
       dz = -1;
     }
+    // Mutated with a Shellback trick: its shell takes 40% off every hit unless it is attacking.
+    if (e.mutation === 'shellback' && e.state !== 'attack' && e.state !== 'recover') amount *= 0.6;
     if (!e.dummy) {
       e.hp -= amount;
       const kb = source === 'proc' || source === 'spread' ? fp.knockback * 0.4 : fp.knockback;
@@ -610,6 +614,7 @@ export class Combat {
     e.deadT = 0;
     e.phased = false;
     this.clearTelegraphs(e.id);
+    this.clearTelegraphs(-e.id - 100000);
     if (e.partner >= 0) {
       const o = this.byId(e.partner);
       if (o) {
@@ -618,7 +623,7 @@ export class Combat {
       }
       e.partner = -1;
     }
-    host.events.push({ type: 'kill', x: e.x, z: e.z, enemy: e.id, kind: e.kind });
+    host.events.push({ type: 'kill', x: e.x, z: e.z, enemy: e.id, kind: e.kind, mutation: e.mutation });
     const def = MONSTERS[e.kind];
     // Monster death tricks: Gloops split, Boomtoads burst.
     if (def.splitsInto && e.generation === 0) {
@@ -630,6 +635,20 @@ export class Combat {
         child.cd = 0.8;
       }
       host.events.push({ type: 'enemySplit', x: e.x, z: e.z, n: def.splitsInto.count });
+    }
+    // Mutated: a Gloop trick splits it in two smaller copies; a Boomtoad trick makes it burst.
+    if (e.mutation === 'gloop' && e.generation === 0 && !def.splitsInto) {
+      for (let i = 0; i < 2; i++) {
+        const child = this.spawnEnemy(e.kind, e.x + (i ? 0.45 : -0.45), e.z, 1);
+        child.maxHp = child.hp = Math.max(1, Math.round(e.maxHp * 0.4));
+        child.kx = (i ? 1 : -1) * 3;
+        child.cd = 0.8;
+      }
+      host.events.push({ type: 'enemySplit', x: e.x, z: e.z, n: 2 });
+    }
+    if (e.mutation === 'boomtoad' && def.deathBurst === undefined) {
+      this.addTelegraph(-e.id, 'circle', e.x, e.z, 0, 0, 1.8, 1.8, 0.55);
+      this.fuses.push({ x: e.x, z: e.z, t: 0.55, radius: 1.8, owner: -e.id });
     }
     if (def.deathBurst !== undefined) {
       // A fuse, shown as a circle, then the burst (it can catch you, and other monsters).
@@ -653,6 +672,46 @@ export class Combat {
         host.player.hp++;
         host.events.push({ type: 'heal', x: host.player.x, z: host.player.z, hp: host.player.hp });
       }
+    }
+  }
+
+  /**
+   * A second trick at work: a Wisp trick phases it out for a moment every few seconds; a Stringer trick
+   * leaves webs where it walks; a Sparkeel trick pulses a shock ring (telegraphed); the Gloop, Shellback
+   * and Boomtoad tricks act on hits and deaths (damageEnemy, kill).
+   */
+  private mutationTick(h: CombatHost, e: Enemy): void {
+    const def = MONSTERS[e.kind];
+    if (!e.alive || def.archetype === 'boss') return;
+    e.mutT += DT;
+    switch (e.mutation) {
+      case 'wisp':
+        if (def.archetype !== 'phaser') {
+          const cycle = e.mutT % 4.2;
+          e.phased = cycle > 3 && e.state !== 'windup' && e.state !== 'attack';
+        }
+        break;
+      case 'stringer':
+        if (e.mutT >= 1.6) {
+          e.mutT = 0;
+          this.addZone('enemyWeb', e.x, e.z, e.x, e.z, 1.6, 2.5, 0.35, 0);
+        }
+        break;
+      case 'sparkeel': {
+        const cycle = e.mutT % 5;
+        if (cycle < DT * 1.01) this.addTelegraph(-e.id - 100000, 'circle', e.x, e.z, 0, 0, 1.6, 1.6, 0.8);
+        if (Math.abs(cycle - 0.8) < DT * 0.51) {
+          for (const t of this.telegraphs) {
+            if (!t.alive || t.owner !== -e.id - 100000) continue;
+            h.events.push({ type: 'zap', x0: t.x - 1.6, z0: t.z, x1: t.x + 1.6, z1: t.z });
+            if (this.pointHitsPlayer(h, t.x, t.z, t.length)) this.hurtPlayer(h, 1, t.x, t.z);
+            t.alive = false;
+          }
+        }
+        break;
+      }
+      default:
+        break;
     }
   }
 
@@ -683,6 +742,8 @@ export class Combat {
   hurtPlayer(host: CombatHost, amount: number, fromX: number, fromZ: number): boolean {
     const p = host.player;
     if (p.iframes > 0 || p.downT > 0 || p.hp <= 0 || p.phaseT > 0) return false;
+    // Glass Idol: you take double damage.
+    if (this.compiled.relic === 'idol') amount *= 2;
     p.hp = Math.max(0, p.hp - amount);
     p.iframes = feel.HURT_IFRAMES;
     let dx = p.x - fromX;
@@ -1060,6 +1121,7 @@ export class Combat {
         continue;
       }
       stepEnemy(this, host, e, MONSTERS[e.kind]);
+      if (e.mutation) this.mutationTick(host, e);
     }
     // Enemies do not stack: push overlapping pairs apart.
     const list = this.enemies;
@@ -1324,6 +1386,22 @@ export class Combat {
 
   private endShot(host: CombatHost, pr: Projectile, wall: boolean): void {
     host.events.push({ type: 'projEnd', x: pr.x, z: pr.z, team: pr.team, wall });
+    // Glass Idol: a player shot that runs out shatters into shards (not shards themselves).
+    if (pr.team === 'player' && this.compiled.relic === 'idol' && pr.gen < MAX_GEN) {
+      const sp = Math.sqrt(pr.vx * pr.vx + pr.vz * pr.vz) || 1;
+      const ux = -pr.vx / sp;
+      const uz = -pr.vz / sp;
+      const bx = wall ? pr.px : pr.x;
+      const bz = wall ? pr.pz : pr.z;
+      this.killProjectile(pr);
+      for (let i = -1; i <= 1; i++) {
+        const a = i * 0.7;
+        const ca = 1 - (a * a) / 2;
+        const sa = a - (a * a * a) / 6;
+        this.spawnPlayerShot(host, PROJ_LOOK.shard, bx, bz, ux * ca - uz * sa, ux * sa + uz * ca, 14, 0.11, Math.max(1, pr.damage * 0.4), 4, pr.gen + 1);
+      }
+      return;
+    }
     if (pr.team === 'enemy' && pr.webs) this.addZone('enemyWeb', pr.x, pr.z, pr.x, pr.z, 2.0, 3, 0.45, 0);
     this.killProjectile(pr);
   }

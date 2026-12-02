@@ -57,7 +57,7 @@ describe('run structure', () => {
 
   it('kills drop trophies; picking one up holds the world still until you choose', () => {
     const s = runSim(3);
-    play(s, new RunBot(), 60 * 300, (x) => x.run?.pending !== null);
+    play(s, new RunBot(), 60 * 300, (x) => x.run?.pending !== null, true);
     const r = s.run;
     expect(r?.pending).not.toBeNull();
     const tick = s.tick;
@@ -76,8 +76,9 @@ describe('run structure', () => {
     if (!r) throw new Error('no run');
     s.setLoadout({ frame: 'longbow', weapon: [item('gloop', 0), null], armor: null, boots: null });
     for (let i = 0; i < SATCHEL_SIZE; i++) r.satchel[i] = i < SATCHEL_SIZE - 1 ? item('wisp') : null;
-    r.pending = { id: 99, x: 0, z: 0, item: item('shellback', 2), tier: 'gold', t: 0, ignored: false };
-    r.drops.push(r.pending);
+    const d = { id: 99, x: 0, z: 0, item: item('shellback', 2), relic: null, tier: 'gold' as const, t: 0, ignored: false };
+    r.pending = d;
+    r.drops.push(d);
     r.socketPending(s, 'w0');
     expect(s.combat.loadout.weapon[0]?.trophy).toBe('shellback');
     expect(r.satchel.filter((x) => x?.trophy === 'gloop').length).toBe(1);

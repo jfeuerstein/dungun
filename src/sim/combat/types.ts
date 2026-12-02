@@ -130,6 +130,10 @@ export interface Enemy {
   spawnT: number;
   /** Boss: which attack of its cycle comes next. */
   pattern: number;
+  /** A second trick (another monster's trophy id), deeper down, or null. */
+  mutation: string | null;
+  /** Mutation timer (phasing, webbing, pulsing), s. */
+  mutT: number;
 }
 
 export type TelegraphShape = 'line' | 'circle';

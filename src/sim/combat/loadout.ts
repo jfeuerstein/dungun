@@ -24,10 +24,12 @@ export interface Loadout {
   weapon: [TrophyItem | null, TrophyItem | null];
   armor: TrophyItem | null;
   boots: TrophyItem | null;
+  /** A relic (src/content/relics.ts), or none. */
+  relic?: string | null;
 }
 
 export function emptyLoadout(frame = 'longbow'): Loadout {
-  return { frame, weapon: [null, null], armor: null, boots: null };
+  return { frame, weapon: [null, null], armor: null, boots: null, relic: null };
 }
 
 export function item(trophy: string, quality: Quality = 1, quirks: QuirkKind[] = [], uid = 0): TrophyItem {
@@ -53,6 +55,7 @@ export interface CompiledLoadout {
   has: Set<ComponentKind>;
   /** The colour shots take (the first weapon trophy's), or null for the frame's own. */
   shotColor: number | null;
+  relic: string | null;
 }
 
 /** Every socketed item with its slot, in socket order. */
@@ -64,11 +67,29 @@ export function socketed(l: Loadout): { slot: Slot; item: TrophyItem }[] {
   return out;
 }
 
+const SLOT_KINDS: readonly Slot[] = ['weapon', 'armor', 'boots'];
+
 export function compileLoadout(l: Loadout): CompiledLoadout {
   const components: ActiveComponent[] = [];
   const quirks = new Map<QuirkKind, number>();
   const feel: FeelDelta[] = [];
   let shotColor: number | null = null;
+  // Queen's Crown: every socketed trophy also works in the other two kinds of slot, at Cracked strength.
+  // Those come first, so a real boots trophy still decides the dodge.
+  if (l.relic === 'crown') {
+    for (const { slot, item: it } of socketed(l)) {
+      const def = TROPHIES[it.trophy];
+      if (!def) continue;
+      for (const other of SLOT_KINDS) {
+        if (other === slot) continue;
+        for (const c of def[other].components) {
+          const p: Record<string, number> = {};
+          for (const [k, v] of Object.entries(c.params)) p[k] = scaled(v, 0);
+          components.push({ kind: c.kind, slot: other, trophy: it.trophy, color: def.color, p });
+        }
+      }
+    }
+  }
   for (const { slot, item: it } of socketed(l)) {
     const tricks = [it.trophy, ...(it.mutation ? [it.mutation] : [])];
     for (const id of tricks) {
@@ -88,7 +109,7 @@ export function compileLoadout(l: Loadout): CompiledLoadout {
       feel.push(QUIRKS[q].feel);
     }
   }
-  return { components, quirks, feel, has: new Set(components.map((c) => c.kind)), shotColor };
+  return { components, quirks, feel, has: new Set(components.map((c) => c.kind)), shotColor, relic: l.relic ?? null };
 }
 
 /** Sum of a parameter over every active component of a kind (two of the same trophy stack). */

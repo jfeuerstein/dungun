@@ -14,8 +14,10 @@
 import { MONSTERS } from '../content/monsters';
 import { QUIRK_ORDER, type QuirkKind } from '../content/quirks';
 import { BOSS_ROOM, CAMPFIRE_ROOM, HOLLOWS_ROOMS } from '../content/rooms';
-import { TROPHY_ORDER, type Quality } from '../content/trophies';
+import { RELIC_ORDER } from '../content/relics';
+import { TROPHY_ORDER, type Quality, type Slot } from '../content/trophies';
 import type { Loadout, TrophyItem } from './combat/loadout';
+import type { RunDiscoveries } from './meta';
 import { DT } from './constants';
 import { Rng } from './rng';
 import type { RoomDef } from './room';
@@ -38,7 +40,10 @@ export interface Drop {
   id: number;
   x: number;
   z: number;
+  /** The trophy (for a relic drop, unused). */
   item: TrophyItem;
+  /** A relic instead of a trophy (red tier): equipped on pickup. */
+  relic: string | null;
   tier: DropTier;
   /** Seconds on the floor. */
   t: number;
@@ -54,6 +59,22 @@ export interface RunResult {
   time: number;
   /** What comes home: socketed trophies always, the satchel only when surfacing. */
   banked: TrophyItem[];
+  /** The final sockets (they stay the camp loadout). */
+  socketed: { key: SocketKey; item: TrophyItem }[];
+  relicsFound: string[];
+  discoveries: RunDiscoveries;
+}
+
+export interface RunOptions {
+  /** Sockets not yet unlocked (left empty; drops cannot go there). */
+  locked?: readonly SocketKey[];
+  /** Relics already owned (the Queen drops one you do not have). */
+  relics?: readonly string[];
+}
+
+/** Share of monsters carrying a second trick, by stratum (from stratum 2 on). */
+export function mutationRate(stratum: number): number {
+  return stratum <= 1 ? 0 : Math.min(0.75, 0.25 + 0.2 * (stratum - 2));
 }
 
 /** Monsters each floor can send, newest last (and most likely). */
@@ -106,8 +127,27 @@ export class Run {
   private deathT = 0;
   private readonly rng: Rng;
 
-  constructor(seed: number) {
+  readonly locked: ReadonlySet<SocketKey>;
+  private readonly owned: Set<string>;
+  readonly relicsFound: string[] = [];
+  readonly found: RunDiscoveries = { kills: {}, slots: [], quirks: [], mutations: [], bossKills: 0 };
+
+  constructor(seed: number, opts: RunOptions = {}) {
     this.rng = new Rng(seed ^ 0x5eed);
+    this.locked = new Set(opts.locked ?? []);
+    this.owned = new Set(opts.relics ?? []);
+  }
+
+  /** Note every socketed trophy's slot as discovered (codex). */
+  noteSockets(l: Loadout): void {
+    const add = (it: TrophyItem | null, slot: Slot): void => {
+      if (!it) return;
+      for (const t of [it.trophy, ...(it.mutation ? [it.mutation] : [])]) if (!this.found.slots.some((x) => x.trophy === t && x.slot === slot)) this.found.slots.push({ trophy: t, slot });
+    };
+    add(l.weapon[0], 'weapon');
+    add(l.weapon[1], 'weapon');
+    add(l.armor, 'armor');
+    add(l.boots, 'boots');
   }
 
   get room(): RoomPlan {
@@ -136,6 +176,7 @@ export class Run {
 
   /** Start: plan floor 1 and enter its first room. */
   start(sim: Sim): void {
+    this.noteSockets(sim.combat.loadout);
     this.planFloor();
     sim.events.push({ type: 'floor', stratum: this.stratum, floor: this.floor });
     this.enter(sim);
@@ -156,7 +197,7 @@ export class Run {
     this.time += DT;
     const p = sim.player;
     for (const e of sim.events) {
-      if (e.type === 'kill') this.onKill(sim, e.kind, e.x, e.z);
+      if (e.type === 'kill') this.onKill(sim, e.kind, e.x, e.z, e.mutation);
     }
     if (p.hp <= 0 && p.downT > 0) {
       this.deathT += DT;
@@ -206,6 +247,16 @@ export class Run {
       d.t += DT;
       const dist = Math.sqrt((d.x - p.x) * (d.x - p.x) + (d.z - p.z) * (d.z - p.z));
       if (d.ignored && dist > PICKUP_R * 2) d.ignored = false;
+      if (!this.pending && !d.ignored && dist < PICKUP_R && p.downT <= 0 && d.relic) {
+        // A relic goes straight into the relic slot.
+        const relic = d.relic;
+        this.relicsFound.push(relic);
+        this.removeDrop(d);
+        const l = sim.combat.loadout;
+        sim.setLoadout({ frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots, relic });
+        sim.events.push({ type: 'relic', relic });
+        break;
+      }
       if (!this.pending && !d.ignored && dist < PICKUP_R && p.downT <= 0) {
         this.pending = d;
         this.firstSightOf = this.seen.has(d.item.trophy) ? '' : d.item.trophy;
@@ -258,19 +309,31 @@ export class Run {
       const e = sim.combat.spawnEnemy(kind, at.x, at.z);
       this.scale(e);
       e.spawnT = EMERGE + i * 0.12;
+      // Deeper down, some carry a second trick (another monster's).
+      if (rng.chance(mutationRate(this.stratum))) {
+        const others = TROPHY_ORDER.filter((t) => t !== MONSTERS[kind]?.trophy);
+        e.mutation = others[rng.int(others.length)];
+      }
     }
     sim.events.push({ type: 'wave', n: this.wavesLeft });
   }
 
-  private onKill(sim: Sim, kind: string, x: number, z: number): void {
+  private onKill(sim: Sim, kind: string, x: number, z: number, mutation: string | null): void {
     if (kind === 'dummy') return;
     this.kills++;
+    this.found.kills[kind] = (this.found.kills[kind] ?? 0) + 1;
     const def = MONSTERS[kind];
     if (kind === 'sporequeen') {
       sim.events.push({ type: 'bossDown', x, z });
-      // The Queen always gives a pristine trophy with two quirks.
+      this.found.bossKills++;
+      // The Queen always gives a pristine trophy with two quirks, and a relic you do not have yet.
       const trophy = TROPHY_ORDER[this.rng.int(TROPHY_ORDER.length)];
-      this.placeDrop(sim, this.makeItem(trophy, 2, 2), x, z, 'gold');
+      this.placeDrop(sim, this.makeItem(trophy, 2, 2), x - 0.8, z, 'gold');
+      const relic = RELIC_ORDER.find((r) => !this.owned.has(r) && !this.relicsFound.includes(r));
+      if (relic) {
+        const d = this.placeDrop(sim, this.makeItem(trophy, 0, 0), x + 0.8, z, 'red');
+        d.relic = relic;
+      }
       return;
     }
     if (!def?.trophy) return;
@@ -283,7 +346,12 @@ export class Run {
     const quality: Quality = r < pristine ? 2 : r < pristine + 0.45 ? 1 : 0;
     const q = this.rng.next();
     const quirks = q < 0.55 ? 0 : q < 0.9 ? 1 : 2;
-    this.placeDrop(sim, this.makeItem(def.trophy, quality, quirks), x, z, quality === 2 ? 'gold' : 'white');
+    const it = this.makeItem(def.trophy, quality, quirks);
+    // A mutated monster drops a mutated trophy: two tricks in one socket.
+    if (mutation && mutation !== def.trophy) it.mutation = mutation;
+    for (const qk of it.quirks) this.found.quirks.push({ trophy: it.trophy, quirk: qk });
+    if (it.mutation) this.found.mutations.push({ trophy: it.trophy, mutation: it.mutation });
+    this.placeDrop(sim, it, x, z, it.mutation ? 'violet' : quality === 2 ? 'gold' : 'white');
   }
 
   private makeItem(trophy: string, quality: Quality, quirks: number): TrophyItem {
@@ -295,12 +363,13 @@ export class Run {
     return { uid: this.nextUid++, trophy, quality, quirks: list };
   }
 
-  private placeDrop(sim: Sim, item: TrophyItem, x: number, z: number, tier: DropTier): void {
+  private placeDrop(sim: Sim, item: TrophyItem, x: number, z: number, tier: DropTier): Drop {
     const hw = sim.room.width / 2 - 0.6;
     const hd = sim.room.depth / 2 - 0.6;
-    const d: Drop = { id: this.nextDrop++, x: Math.max(-hw, Math.min(hw, x)), z: Math.max(-hd, Math.min(hd, z)), item, tier, t: 0, ignored: false };
+    const d: Drop = { id: this.nextDrop++, x: Math.max(-hw, Math.min(hw, x)), z: Math.max(-hd, Math.min(hd, z)), item, relic: null, tier, t: 0, ignored: false };
     this.drops.push(d);
     sim.events.push({ type: 'drop', x: d.x, z: d.z, tier, trophy: item.trophy });
+    return d;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -322,9 +391,9 @@ export class Run {
   /** Socket the pending drop; what it replaces goes to the satchel (or back on the floor if full). */
   socketPending(sim: Sim, key: SocketKey): void {
     const d = this.pending;
-    if (!d) return;
+    if (!d || this.locked.has(key)) return;
     const l = sim.combat.loadout;
-    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots };
+    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots, relic: l.relic ?? null };
     let old: TrophyItem | null;
     if (key === 'w0' || key === 'w1') {
       const i = key === 'w0' ? 0 : 1;
@@ -335,8 +404,9 @@ export class Run {
       next[key] = d.item;
     }
     this.removeDrop(d);
-    if (old && !this.stashItem(old)) this.placeDrop(sim, old, sim.player.x, sim.player.z + 0.8, old.quality === 2 ? 'gold' : 'white');
+    if (old && !this.stashItem(old)) this.placeDrop(sim, old, sim.player.x, sim.player.z + 0.8, old.mutation ? 'violet' : old.quality === 2 ? 'gold' : 'white');
     sim.setLoadout(next);
+    this.noteSockets(next);
   }
 
   stashPending(): boolean {
@@ -363,9 +433,9 @@ export class Run {
 
   /** Campfire: swap a satchel slot with a socket (either may be empty). */
   swap(sim: Sim, satchelIndex: number, key: SocketKey): void {
-    if (satchelIndex < 0 || satchelIndex >= SATCHEL_SIZE) return;
+    if (satchelIndex < 0 || satchelIndex >= SATCHEL_SIZE || this.locked.has(key)) return;
     const l = sim.combat.loadout;
-    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots };
+    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots, relic: l.relic ?? null };
     const fromSatchel = this.satchel[satchelIndex];
     let old: TrophyItem | null;
     if (key === 'w0' || key === 'w1') {
@@ -378,6 +448,7 @@ export class Run {
     }
     this.satchel[satchelIndex] = old;
     sim.setLoadout(next);
+    this.noteSockets(next);
   }
 
   /** Pairs that can fuse: same trophy, same quality below Pristine (satchel and sockets). */
@@ -401,8 +472,9 @@ export class Run {
     if (a === b || a.trophy !== b.trophy || a.quality !== b.quality || a.quality >= 2) return null;
     const quirks = [...new Set([...a.quirks, ...b.quirks])].slice(0, 2);
     const made: TrophyItem = { uid: this.nextUid++, trophy: a.trophy, quality: (a.quality + 1) as Quality, quirks };
+    if (a.mutation) made.mutation = a.mutation;
     const l = sim.combat.loadout;
-    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots };
+    const next: Loadout = { frame: l.frame, weapon: [l.weapon[0], l.weapon[1]], armor: l.armor, boots: l.boots, relic: l.relic ?? null };
     const replace = (it: TrophyItem, by: TrophyItem | null): void => {
       if (next.weapon[0] === it) next.weapon[0] = by;
       else if (next.weapon[1] === it) next.weapon[1] = by;
@@ -437,9 +509,26 @@ export class Run {
 
   private finish(sim: Sim, result: 'died' | 'surfaced'): void {
     const l = sim.combat.loadout;
-    const socketed = [l.weapon[0], l.weapon[1], l.armor, l.boots].filter((x): x is TrophyItem => x !== null);
+    const keyed: { key: SocketKey; item: TrophyItem | null }[] = [
+      { key: 'w0', item: l.weapon[0] },
+      { key: 'w1', item: l.weapon[1] },
+      { key: 'armor', item: l.armor },
+      { key: 'boots', item: l.boots },
+    ];
+    const socketedKeyed = keyed.filter((x): x is { key: SocketKey; item: TrophyItem } => x.item !== null);
+    const socketed = socketedKeyed.map((x) => x.item);
     const satchel = this.satchel.filter((x): x is TrophyItem => x !== null);
-    this.result = { result, stratum: this.stratum, floor: this.floor, kills: this.kills, time: this.time, banked: result === 'surfaced' ? [...socketed, ...satchel] : socketed };
+    this.result = {
+      result,
+      stratum: this.stratum,
+      floor: this.floor,
+      kills: this.kills,
+      time: this.time,
+      banked: result === 'surfaced' ? [...socketed, ...satchel] : socketed,
+      socketed: socketedKeyed,
+      relicsFound: [...this.relicsFound],
+      discoveries: this.found,
+    };
     this.phase = 'over';
     sim.events.push({ type: 'runOver', result });
   }

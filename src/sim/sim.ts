@@ -11,7 +11,7 @@ import { emptyLoadout, type Loadout } from './combat/loadout';
 import { DT, feel } from './constants';
 import { makePlayer, stepPlayer, type Player } from './player';
 import { Rng } from './rng';
-import { Run } from './run';
+import { Run, type RunOptions } from './run';
 import { buildRoom, type Room, type RoomDef } from './room';
 import type { InputFrame, SimEvent } from './types';
 
@@ -30,6 +30,8 @@ export interface SimOptions {
   perf?: boolean;
   /** A real run (src/sim/run.ts): floors, drops, the boss. `room` is ignored. */
   run?: boolean;
+  /** Run options: locked sockets, owned relics. */
+  runOptions?: RunOptions;
 }
 
 /** Extra enemies per wave in the perf stress test. */
@@ -67,7 +69,7 @@ export class Sim {
     this.player.speedMul = this.combat.loadoutFeel.moveMul;
     for (const prop of this.room.props) if (prop.kind === 'dummy') this.combat.spawnEnemy('dummy', prop.x, prop.z);
     this.waveTimer = this.waves ? 1.0 : Infinity;
-    this.run = opts.run ? new Run(opts.seed) : null;
+    this.run = opts.run ? new Run(opts.seed, opts.runOptions) : null;
     if (this.run) this.run.start(this);
   }
 

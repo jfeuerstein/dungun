@@ -56,7 +56,7 @@ export type SimEvent =
   | { type: 'slam'; x: number; z: number; radius: number }
   /** A player hit landed on an enemy. `feel` indexes the sim's feel table. */
   | { type: 'hit'; x: number; z: number; enemy: number; amount: number; feel: number; killed: boolean; dummy: boolean }
-  | { type: 'kill'; x: number; z: number; enemy: number; kind: string }
+  | { type: 'kill'; x: number; z: number; enemy: number; kind: string; mutation: string | null }
   | { type: 'projEnd'; x: number; z: number; team: 'player' | 'enemy'; wall: boolean }
   /** Enemy attacks. */
   | { type: 'telegraph'; enemy: number; kind: string }
@@ -76,5 +76,6 @@ export type SimEvent =
   | { type: 'floor'; stratum: number; floor: number }
   | { type: 'bossDown'; x: number; z: number }
   | { type: 'runOver'; result: 'died' | 'surfaced' }
+  | { type: 'relic'; relic: string }
 
 export type SimEventType = SimEvent['type'];
