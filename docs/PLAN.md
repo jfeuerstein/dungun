@@ -224,7 +224,8 @@ Procedure in `docs/PLAYTEST.md` (M2).
 - [x] Balance pass from bots (`npm run balance`, DECISIONS 39); playtest notes still to come
 - [x] Icon, launch screens, install hint; offline and update flow verified in CI (`e2e:pwa`), on device by the owner
 - [x] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone (`tests/sim/content.test.ts`)
-- [ ] Camp scene: the stations as Blender models (in progress)
+- [x] Camp scene: the five stations as Blender models in a home camp behind the camp screen, each
+      appearing as it opens; your best twelve trophies hang on the wall; campfires have flames
 - [ ] Tag `v1.0` (after the owner signs off the four gates)
 
 **Exit:** all four gates signed off by the owner on the phone; gate green; nothing on the playtest

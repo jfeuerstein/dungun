@@ -145,3 +145,8 @@ last. Entries are tagged with the milestone they were made in.
     from -27 to -13 dB mean, 3–5 dB apart within a family; the dagger swish (six times a second) was the
     loudest sound in the game. Every file is now levelled to -19 dB from a measured table, with hurt and
     telegraph sounds 2–3 dB above it. The unused `stairs` sound now plays on a new floor.
+44. *[M5]* **The camp scene:** the camp screen's tabs and buttons moved into a bottom panel so the home
+    camp shows above it (the camera is shifted up to frame it). The forge, codex lectern and Rift Gate
+    stand in the camp only once they open, so the camp fills up as you go; the tent and the trophy wall
+    are there from the start, and the wall carries your best twelve trophies, tinted by monster. The
+    camp plays the camp tune. Campfires (home and mid-run) got a flickering gold flame: they had none.

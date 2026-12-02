@@ -87,10 +87,13 @@ const CSS = `
 .hd-fade.on { opacity: 1; transition: none; }
 .hd-hintline { position: absolute; left: 16px; right: 16px; bottom: calc(14% + env(safe-area-inset-bottom)); text-align: center; font-size: 15px; font-weight: 800; color: ${UI.bone}; text-shadow: 0 2px 0 ${UI.ink}, 0 0 12px rgba(22,20,28,0.9); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
 .hd-hintline.on { opacity: 1; }
-.hd-camp { justify-content: flex-start; padding: calc(18px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom)); gap: 6px; }
-.hd-camphead { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 14px; }
-.hd-campbody { flex: 1 1 auto; width: 100%; max-width: 520px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; text-align: left; }
-.hd-campfoot { display: flex; gap: 10px; align-items: center; justify-content: center; padding-top: 8px; }
+.hd-camp { justify-content: flex-start; padding: calc(14px + env(safe-area-inset-top)) 0 0; gap: 6px; background: linear-gradient(to bottom, rgba(22,20,28,0.7), rgba(22,20,28,0) 16%, rgba(22,20,28,0) 100%); }
+.hd-camphead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 14px; text-shadow: 0 2px 0 ${UI.ink}, 0 0 10px ${UI.ink}; }
+.hd-camphead .hd-sub { font-size: 13px; max-width: 340px; }
+.hd-camppanel { margin-top: auto; width: 100%; max-width: 520px; max-height: 63%; display: flex; flex-direction: column; gap: 4px; background: rgba(22,20,28,0.95); border-top: 3px solid ${UI.bone2}; border-radius: 18px 18px 0 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+.hd-camptabs { justify-content: center; flex: 0 0 auto; }
+.hd-campbody { flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; text-align: left; }
+.hd-campfoot { display: flex; gap: 10px; align-items: center; justify-content: center; padding-top: 8px; flex: 0 0 auto; }
 .hd-codex { margin: 6px 14px; padding: 10px; background: ${UI.ink2}; border: 2px solid ${UI.plum}; border-radius: 12px; display: flex; flex-direction: column; gap: 3px; }
 .hd-relic { pointer-events: none; color: #f0b8c8; border-color: #d43a6a; }
 .hd-setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; font-weight: 700; }

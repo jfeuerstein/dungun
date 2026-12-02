@@ -28,6 +28,11 @@ export const ROOM_MODELS = [
   'campfire',
   'chest',
   'dummy',
+  'trophy_wall',
+  'forge',
+  'codex_lectern',
+  'rift_gate',
+  'camp_tent',
 ] as const;
 
 const FLOORS = ['floor_2m', 'floor_2m_b', 'floor_2m_c'];
@@ -54,7 +59,31 @@ interface Placement {
   sy?: number;
 }
 
-export function buildRoomView(room: Room): RoomView {
+/** Where trophies hang on the camp's trophy wall: its peg sockets (model space, rows from the top). */
+const WALL_PEGS: readonly (readonly [number, number, number])[] = [2.023, 1.463, 0.903].flatMap((y) => [-1.14, -0.38, 0.38, 1.14].map((x) => [x, y, 0.14] as const));
+/** Height of a trophy token: it hangs with its top at the peg. */
+const TOKEN_HEIGHT = 0.501;
+
+/** Pull every non-glow colour of a palette material toward `hex` by `k`. */
+function tint(o: THREE.Object3D, hex: number, k: number): void {
+  const t = new THREE.Color(hex);
+  o.traverse((c) => {
+    const m = (c as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+    const pal = m?.uniforms?.uPalette?.value as THREE.Color[] | undefined;
+    const glows = m?.uniforms?.uGlows?.value as number[] | undefined;
+    if (!pal) return;
+    pal.forEach((col, i) => {
+      if (!glows || glows[i] < 0.5) col.lerp(t, k);
+    });
+  });
+}
+
+export interface RoomViewOptions {
+  /** Colours of the trophies to hang on a trophy wall, best first (twelve pegs). */
+  wall?: readonly number[];
+}
+
+export function buildRoomView(room: Room, opts: RoomViewOptions = {}): RoomView {
   const group = new THREE.Group();
   group.name = `room:${room.id}`;
   const placements: Placement[] = [];
@@ -169,6 +198,21 @@ export function buildRoomView(room: Room): RoomView {
     group.add(farDoor);
   };
   setFarDoorSealed(false);
+
+  // The camp's trophy wall shows what you have brought home.
+  const wallProp = room.props.find((p) => p.kind === 'trophy_wall');
+  if (wallProp && opts.wall?.length) {
+    const c = Math.cos(wallProp.rot);
+    const s = Math.sin(wallProp.rot);
+    opts.wall.slice(0, WALL_PEGS.length).forEach((hex, i) => {
+      const [px, py, pz] = WALL_PEGS[i];
+      const token = makeModel('trophy_drop', true);
+      tint(token, hex, 0.7);
+      token.position.set(wallProp.x + px * c + pz * s, py - TOKEN_HEIGHT, wallProp.z - px * s + pz * c);
+      token.rotation.y = wallProp.rot;
+      group.add(token);
+    });
+  }
 
   return {
     group,

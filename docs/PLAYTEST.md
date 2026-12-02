@@ -140,5 +140,7 @@ Settings live behind the pause button (II, top right; top left for a left thumb)
    heart mended on the stairs feel right, or too generous? Is the Shellback fair now that its path stays
    marked during the charge? Can you walk out of a Boomtoad's death burst? Does the warhammer keep up?
 7. **The death summary.** Does "Felled by ..." match what you think killed you?
-8. **The mix (DECISIONS 43).** With headphones, then the phone speaker: does any sound stick out or
+8. **The camp (DECISIONS 44).** Does the camp feel like a place you come home to? Is it clear the
+   stations appear as they open? Do you look at the trophy wall after a run?
+9. **The mix (DECISIONS 43).** With headphones, then the phone speaker: does any sound stick out or
    vanish? Are the daggers' swishes tiring over a whole floor? Can you hear a telegraph in a busy fight?

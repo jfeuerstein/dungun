@@ -276,4 +276,25 @@ export const STANDINS: Record<string, StandinSpec> = {
       { name: 'sack', pivot: [0, 0.55, 0], at: [0, 0.3, 0], shape: box(0.5, 0.6, 0.36), role: 'pal_sack', extra: [{ at: [0, 0.75, 0], shape: box(0.3, 0.26, 0.3), role: 'pal_sack' }, { at: [0, 0.15, 0], shape: box(0.62, 0.08, 0.08), role: 'pal_wood' }] },
     ],
   },
+  // Camp stations: blocks of the right size until the Blender models load.
+  trophy_wall: {
+    roles: { pal_wood: '#6a5a48', pal_board: '#54473b', pal_trim: '#c9a240' },
+    parts: [{ name: 'trophy_wall', pivot: [0, 0, 0], at: [0, 1.15, 0], shape: box(3.6, 2.3, 0.5), role: 'pal_board', extra: [{ at: [0, 2.35, 0], shape: box(3.7, 0.12, 0.6), role: 'pal_wood' }, { at: [0, 2.0, 0.27], shape: box(0.5, 0.18, 0.04), role: 'pal_trim' }] }],
+  },
+  forge: {
+    roles: { pal_wall: '#5a5468', pal_iron: '#4a4d58', pal_glow: '#f2cf5e' },
+    parts: [{ name: 'forge', pivot: [0, 0, 0], at: [0.2, 0.4, -0.1], shape: box(1.0, 0.8, 0.9), role: 'pal_wall', extra: [{ at: [0.2, 0.82, -0.1], shape: box(0.7, 0.05, 0.6), role: 'pal_glow' }, { at: [-0.45, 0.6, 0.35], shape: box(0.5, 0.25, 0.25), role: 'pal_iron' }] }],
+  },
+  codex_lectern: {
+    roles: { pal_wood: '#6a5a48', pal_page: '#e6dcc4', pal_glow: '#86dcc4' },
+    parts: [{ name: 'codex_lectern', pivot: [0, 0, 0], at: [0, 0.55, 0], shape: box(0.25, 1.1, 0.25), role: 'pal_wood', extra: [{ at: [0, 1.15, 0], shape: box(0.8, 0.08, 0.55), role: 'pal_page' }, { at: [0, 1.2, 0], shape: box(0.3, 0.02, 0.25), role: 'pal_glow' }] }],
+  },
+  rift_gate: {
+    roles: { pal_wall: '#5a5468', pal_seal: '#36504f', pal_glow: '#a48cf0' },
+    parts: [{ name: 'rift_gate', pivot: [0, 0, 0], at: [0, 1.5, 0], shape: box(2.4, 3.0, 0.5), role: 'pal_wall', extra: [{ at: [0, 1.5, 0.27], shape: box(1.5, 2.2, 0.04), role: 'pal_seal' }, { at: [0, 1.5, 0.3], shape: box(0.08, 1.4, 0.03), role: 'pal_glow' }] }],
+  },
+  camp_tent: {
+    roles: { pal_canvas: '#cbb68f', pal_dark: '#2a2630' },
+    parts: [{ name: 'camp_tent', pivot: [0, 0, 0], at: [0, 0.8, 0], shape: cone(1.2, 1.6, 4), role: 'pal_canvas', extra: [{ at: [0, 0.4, 0.95], shape: box(0.6, 0.8, 0.05), role: 'pal_dark' }] }],
+  },
 };

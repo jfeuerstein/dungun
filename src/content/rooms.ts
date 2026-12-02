@@ -149,6 +149,32 @@ export const CAMPFIRE_ROOM: RoomDef = room('h_campfire', [
   '..@..',
 ]);
 
+/**
+ * Home: the camp behind the title screen. The trophy wall, the tent and the Rift Gate stand along the
+ * back, the forge and the codex lectern either side of the fire; the camp screen's panel covers the
+ * near half, so everything worth seeing is in the far half.
+ */
+export const CAMP_ROOM: RoomDef = {
+  // No far door: the trophy wall stands where it would be.
+  ...room('camp', [
+    'T.W.O', //
+    '.....',
+    'H.F.K',
+    'm.@.m',
+    '.....',
+    'M...M',
+  ]),
+  doorFar: false,
+};
+
+/** The camp with only the stations you have opened (the forge at floor 3, the codex after a run, the gate after the Queen). */
+export function campRoomFor(open: { forge: boolean; codex: boolean; riftGate: boolean }): RoomDef {
+  const shut = (open.forge ? '' : 'H') + (open.codex ? '' : 'K') + (open.riftGate ? '' : 'O');
+  if (!shut) return CAMP_ROOM;
+  const re = new RegExp(`[${shut}]`, 'g');
+  return { ...CAMP_ROOM, grid: CAMP_ROOM.grid.map((row) => row.replace(re, '.')) };
+}
+
 /** The Spore Queen's chamber: wide open, a few mushrooms to hide behind, room to dodge. */
 export const BOSS_ROOM: RoomDef = room('h_queen', [
   'M...M', //
@@ -163,4 +189,4 @@ export const BOSS_ROOM: RoomDef = room('h_queen', [
   'm.@.m',
 ]);
 
-export const ROOMS: readonly RoomDef[] = [FEEL_LAB, ...HOLLOWS_ROOMS, CAMPFIRE_ROOM, BOSS_ROOM];
+export const ROOMS: readonly RoomDef[] = [FEEL_LAB, ...HOLLOWS_ROOMS, CAMPFIRE_ROOM, BOSS_ROOM, CAMP_ROOM];

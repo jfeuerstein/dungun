@@ -37,6 +37,8 @@ export interface HdTestState {
   /** Where each loaded model came from. */
   models?: Record<string, 'glb' | 'standin'>;
   audio?: { running: boolean; loaded: number };
+  /** The home camp: trophies on the wall, and the stations standing in the scene (comma-separated). */
+  camp?: { wall: number; stations: string };
   /** Anything else a screen wants a route to be able to assert on. */
   ui?: Record<string, string | number | boolean>;
 }

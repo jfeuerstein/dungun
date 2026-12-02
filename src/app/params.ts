@@ -28,6 +28,8 @@ export interface Params {
   blind: boolean;
   /** No haptic ticks. */
   nohaptics: boolean;
+  /** With ?e2e: start from this save code (HDSAVE1:...) instead of a fresh save (tests of a progressed camp). */
+  save: string | null;
   /** Start with a named build (src/content/builds.ts). */
   build: string | null;
   /** Comma-separated monsters the feel lab sends (default: the whole Fungal Hollows roster). */
@@ -61,6 +63,7 @@ export function parseParams(search: string): Params {
     frame: q.get('frame'),
     blind: q.has('blind'),
     nohaptics: q.has('nohaptics'),
+    save: q.get('save'),
     build: q.get('build'),
     roster: q.get('roster'),
     run: q.has('run'),

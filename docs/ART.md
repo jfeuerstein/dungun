@@ -105,6 +105,17 @@ Fungal Hollows (defaults, all display sRGB):
 | glow | `#7fc8b0` | wood | `#6a5a48` |
 | ink | `#1d1a24` | dark | `#2a2630` |
 
+## Camp stations
+
+Built by `tools/blender/camp/` (numbers in `parts.json`, `build_all.sh --images` renders
+`overview.png` and `camp_scene.png`), listed in `assets/models/manifest.camp.json`. Sizes w x d x h:
+`trophy_wall` 3.6 x 0.6 x 2.4 (12 peg sockets `socket_peg_0..11`, rows from the top left: trophies hang
+there), `forge` 1.6 x 1.2 x 1.6 (part `bellows`), `codex_lectern` 0.9 x 0.7 x 1.3 (part `book`),
+`rift_gate` 2.4 x 0.8 x 3.0 (`socket_rift` at the seal), `camp_tent` 2.4 x 2.0 x 1.8 (part `flap`).
+Extra roles: `pal_board`, `pal_canvas`, `pal_patch`, `pal_cover`, `pal_iron`, `pal_leather`,
+`pal_page`, `pal_seal`. In the game they are room props (cell codes `W H K O T`, `src/sim/room.ts`) in
+the home camp (`CAMP_ROOM`, `src/content/rooms.ts`), shown as each station opens.
+
 ## Audio contract
 
 CC0 only, every file with its source page, author and licence in `assets/audio/LICENSES.md`.

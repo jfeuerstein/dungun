@@ -14,7 +14,8 @@ import { BUILDS } from '../content/builds';
 import { RELICS } from '../content/relics';
 import { FRAME_ORDER, FRAMES } from '../content/frames';
 import { HOLLOWS_ROSTER } from '../content/monsters';
-import { CAMPFIRE_ROOM, FEEL_LAB, ROOMS } from '../content/rooms';
+import { TROPHIES } from '../content/trophies';
+import { FEEL_LAB, ROOMS, campRoomFor } from '../content/rooms';
 import { Gestures } from '../input/gestures';
 import { DT, feel } from '../sim/constants';
 import type { Loadout } from '../sim/combat/loadout';
@@ -90,8 +91,13 @@ async function boot(): Promise<void> {
   let settings: Settings = loadSettings();
   const view = createView(canvas, params.e2e ? 2 : settings.scale);
   const audio = createAudio({ muted: params.mute });
-  // Starts as soon as the first touch unlocks audio and the loop has decoded.
-  audio.music('hollows_explore');
+  // Starts as soon as the first touch unlocks audio and the loop has decoded. The home camp has its
+  // own tune; the feel lab plays the Hollows; a run's rooms choose theirs (world.ts).
+  const modeMusic = (m: string): void => {
+    if (m === 'camp') audio.music('camp');
+    else if (m === 'lab') audio.music('hollows_explore');
+  };
+  modeMusic(params.run ? 'run' : params.play ? 'lab' : 'camp');
   const haptics = createHaptics(() => settings.haptics && !params.nohaptics && !params.e2e);
   const applySettings = (): void => {
     view.ink.enabled = settings.ink && !params.noink;
@@ -106,6 +112,7 @@ async function boot(): Promise<void> {
   setForceStandins(params.standins);
   const store = createSaveStore({ memoryOnly: params.e2e });
   let save: SaveData = await store.load();
+  if (params.e2e && params.save) save = store.importCode(params.save) ?? save;
   await loadModels(MODELS);
 
   const labRoom = ROOMS.find((r) => r.id === params.room) ?? FEEL_LAB;
@@ -118,7 +125,8 @@ async function boot(): Promise<void> {
   const perfBuild = BUILDS.find((b) => b.id === 'pinball');
   const rosterParam = params.roster ? params.roster.split(',').filter((k) => HOLLOWS_ROSTER.includes(k as (typeof HOLLOWS_ROSTER)[number])) : [];
   const roster = rosterParam.length ? rosterParam : [...HOLLOWS_ROSTER];
-  let mode: Mode = params.run ? 'run' : params.play || params.e2e ? 'lab' : 'camp';
+  // ?play (and ?e2e without ?title) goes straight to the feel lab; otherwise the camp is the title.
+  let mode: Mode = params.run ? 'run' : params.play ? 'lab' : 'camp';
   let runSeed = params.seed;
   /** The loadout a run starts with (taken from the camp). */
   let runLoadout: Loadout | undefined;
@@ -155,10 +163,15 @@ async function boot(): Promise<void> {
     }
   };
 
+  /** The camp wall shows your best trophies (quality, then two-trick ones first). */
+  const wallColors = (): number[] =>
+    [...save.wall]
+      .sort((a, b) => b.quality - a.quality || Number(b.mutation !== undefined) - Number(a.mutation !== undefined))
+      .map((it) => TROPHIES[it.trophy]?.color ?? 0xe4dccb);
   const makeWorld = (): World =>
     createWorld(view, audio, haptics, uiRoot, {
       seed: mode === 'run' ? runSeed : params.seed,
-      room: mode === 'camp' ? CAMPFIRE_ROOM : labRoom,
+      room: mode === 'camp' ? campRoomFor(unlocks(save)) : labRoom,
       frame: frameId,
       loadout: mode === 'lab' ? (params.perf ? perfBuild?.loadout : startBuild?.loadout) : mode === 'run' ? runLoadout : undefined,
       waves: mode === 'lab',
@@ -167,8 +180,12 @@ async function boot(): Promise<void> {
       run: mode === 'run',
       runOptions: mode === 'run' ? { locked: lockedSockets(), relics: save.relics } : undefined,
       onEvent,
+      wall: mode === 'camp' ? wallColors() : undefined,
     });
   let world: World = makeWorld();
+  /** The camp panel covers the lower part of the screen: the camp is drawn higher. */
+  const CAMP_SHIFT = 0.06;
+  view.cam.setShiftUp(mode === 'camp' ? CAMP_SHIFT : 0);
 
   const gestures = new Gestures();
   const hud = new Hud(uiRoot);
@@ -277,10 +294,10 @@ async function boot(): Promise<void> {
       return true;
     },
   });
-  camp.el.appendChild(el('div', 'hd-hint', `v${appVersion()} · drag to move · flick to dodge`));
+  camp.panel.appendChild(el('div', 'hd-hint', `v${appVersion()} · drag to move · flick to dodge`));
   const gear = el('button', 'hd-btn small', 'SETTINGS');
   gear.dataset.hd = 'campSettings';
-  camp.el.querySelector('.hd-campfoot')?.appendChild(gear);
+  camp.foot.appendChild(gear);
   uiRoot.appendChild(camp.el);
   const settingsSheet = new SettingsSheet(
     () => settings,
@@ -333,6 +350,8 @@ async function boot(): Promise<void> {
     mode = m;
     world.dispose();
     world = makeWorld();
+    modeMusic(m);
+    view.cam.setShiftUp(m === 'camp' ? CAMP_SHIFT : 0);
     summaryShown = false;
     summary.shown = false;
     choice.shown = false;
@@ -368,7 +387,7 @@ async function boot(): Promise<void> {
   reload.addEventListener('click', () => pwa.applyUpdate());
   if (pwa.iosHint) {
     const hint = el('div', 'hd-installhint', 'On iPhone: tap Share, then Add to Home Screen, to play full screen and offline.');
-    camp.el.insertBefore(hint, camp.el.querySelector('.hd-campfoot'));
+    camp.panel.insertBefore(hint, camp.foot);
   }
 
   // --- Debug panel ---
@@ -612,6 +631,17 @@ async function boot(): Promise<void> {
               kills: run.kills,
             }
           : undefined,
+        camp:
+          mode === 'camp'
+            ? {
+                wall: save.wall.length,
+                // Stations standing in the camp scene.
+                stations: ([['forge', 'forge'], ['codex_lectern', 'codex'], ['rift_gate', 'riftGate']] as const)
+                  .filter(([kind]) => world.sim.room.props.some((p) => p.kind === kind))
+                  .map(([, name]) => name)
+                  .join(','),
+              }
+            : undefined,
         ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen, paused: pause.isOpen, settings: settingsSheet.isOpen, shake: settings.shake, pauseSide: hud.pauseChip.getBoundingClientRect().left < window.innerWidth / 2 ? 'left' : 'right' },
       };
       return out;

@@ -54,6 +54,7 @@ See `CLAUDE.md` for every command, the layout and the conventions; `docs/PLAN.md
 | `perf` | The busiest fight the game can make (perf runs) |
 | `e2e` | Stepped by the test harness, no animation loop (implies `play` unless `title`) |
 | `sw` | Register the service worker even under `e2e` |
+| `save=CODE` | With `e2e`: start from this save code (`HDSAVE1:...`, as BACK UP SAVE copies) instead of a fresh save |
 
 ## Credits
 

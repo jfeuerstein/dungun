@@ -17,6 +17,7 @@ import { createPlayerView, type PlayerView } from '../render/playerView';
 import { buildRoomView, type RoomView } from '../render/roomView';
 import { createTrophyFxView, type TrophyFxView } from '../render/trophyFxView';
 import { createDropView, type DropView } from '../render/dropView';
+import { createFlameView, type FlameView } from '../render/flameView';
 import { MONSTERS } from '../content/monsters';
 import type { Loadout } from '../sim/combat/loadout';
 import type { RunOptions } from '../sim/run';
@@ -46,6 +47,8 @@ export interface WorldOptions {
   runOptions?: RunOptions;
   /** Told about every sim event after the world's own feedback (UI screens). */
   onEvent?: (e: SimEvent) => void;
+  /** Colours of the trophies on the camp's wall, best first. */
+  wall?: readonly number[];
 }
 
 /** Sound ids for each frame's attack. */
@@ -53,9 +56,10 @@ const ATTACK_SOUND: Record<string, string> = { longbow: 'bow_release', daggers: 
 
 export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, uiRoot: HTMLElement, opts: WorldOptions): World {
   const sim = new Sim({ seed: opts.seed, room: opts.room, frame: opts.frame, loadout: opts.loadout, waves: opts.waves && !opts.run, roster: opts.roster, perf: opts.perf, run: opts.run, runOptions: opts.runOptions });
-  let roomView: RoomView = buildRoomView(sim.room);
+  let roomView: RoomView = buildRoomView(sim.room, { wall: opts.wall });
   view.scene.add(roomView.group);
   const drops: DropView = createDropView(view.scene, view.fx);
+  let flames: FlameView = createFlameView(view.fx, sim.room);
   /** Music for where we are. */
   const musicFor = (kind: string): string => (kind === 'boss' ? 'boss' : kind === 'campfire' ? 'camp' : 'hollows_explore');
   if (sim.run) audio.music(musicFor(sim.run.room.kind));
@@ -96,8 +100,10 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
         // A new room: rebuild what is drawn, start its music, put the camera on the player.
         view.scene.remove(roomView.group);
         roomView.dispose();
-        roomView = buildRoomView(sim.room);
+        roomView = buildRoomView(sim.room, { wall: opts.wall });
         view.scene.add(roomView.group);
+        flames.dispose();
+        flames = createFlameView(view.fx, sim.room);
         view.cam.reset(sim.room, sim.player.x, sim.player.z);
         audio.music(musicFor(e.kind));
         break;
@@ -320,11 +326,13 @@ export function createWorld(view: View, audio: AudioEngine, haptics: Haptics, ui
       fx.update(sim.combat, alpha, dt, view.cam.camera, playerPos);
       tfx.update(sim.combat, alpha, dt, view.cam.camera);
       drops.update(sim.run?.drops ?? [], dt);
+      flames.update(dt);
       view.render();
     },
     dispose() {
       view.scene.remove(roomView.group, pv.root, ev.group);
       drops.dispose();
+      flames.dispose();
       ev.dispose();
       fx.dispose();
       tfx.dispose();

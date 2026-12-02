@@ -61,12 +61,20 @@ export class Camp {
   private note = '';
   private readonly body: HTMLElement;
   private readonly head: HTMLElement;
+  private readonly tabs: HTMLElement;
+  /** The bottom panel (tabs, the open tab, the buttons); the camp scene shows above it. */
+  readonly panel: HTMLElement;
+  /** The row of main buttons at the panel's foot. */
+  readonly foot: HTMLElement;
 
   constructor(private readonly save: () => SaveData, private readonly hooks: CampHooks) {
     this.el = el('div', 'hd-screen hd-camp');
     this.head = el('div', 'hd-camphead');
+    this.panel = el('div', 'hd-camppanel');
+    this.tabs = el('div', 'hd-row hd-camptabs');
     this.body = el('div', 'hd-campbody');
     const foot = el('div', 'hd-campfoot');
+    this.foot = foot;
     const delve = el('button', 'hd-btn gold', 'DELVE');
     delve.dataset.hd = 'delveStart';
     delve.onclick = () => hooks.delve();
@@ -74,7 +82,8 @@ export class Camp {
     lab.dataset.hd = 'labStart';
     lab.onclick = () => hooks.lab();
     foot.append(delve, lab);
-    this.el.append(this.head, this.body, foot);
+    this.panel.append(this.tabs, this.body, foot);
+    this.el.append(this.head, this.panel);
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
 
@@ -88,9 +97,9 @@ export class Camp {
     const u = unlocks(s);
     this.head.replaceChildren(el('div', 'hd-title small', 'HOLLOWDELVE'));
     const deep = s.deepest.stratum > 1 ? `depth ${s.deepest.stratum}` : `floor ${Math.min(6, s.deepest.floor)}`;
-    this.head.appendChild(el('div', 'hd-sub', s.runs ? `Deepest ${deep} · ${s.runs} runs · ${s.wall.length} trophies · codex ${Math.round(codexCompletion(s) * 100)}%` : 'Kill it, take its trick, become something nobody else has built.'));
-    const tabs = el('div', 'hd-row');
-    tabs.style.justifyContent = 'center';
+    this.head.appendChild(el('div', 'hd-sub', s.runs ? `Deepest: ${deep} · ${s.runs} runs · ${s.wall.length} trophies · codex ${Math.round(codexCompletion(s) * 100)}%` : 'Kill it, take its trick, become something nobody else has built.'));
+    const tabs = this.tabs;
+    tabs.replaceChildren();
     for (const t of ['loadout', 'forge', 'codex'] as const) {
       const open = t === 'loadout' || (t === 'forge' ? u.forge : u.codex);
       const b = el('button', 'hd-tile small' + (this.tab === t ? ' on' : ''));
@@ -112,10 +121,9 @@ export class Camp {
       };
       tabs.appendChild(b);
     }
-    this.head.appendChild(tabs);
-    if (u.riftGate) this.head.appendChild(el('div', 'hd-hint', 'The Rift Gate hums. It is sealed, for now.'));
     const b = this.body;
     b.replaceChildren();
+    if (u.riftGate && this.tab === 'loadout') b.appendChild(el('div', 'hd-pitch', 'The Rift Gate hums. It is sealed, for now.'));
     if (this.note) b.appendChild(el('div', 'hd-pitch', this.note));
     if (this.tab === 'loadout') this.renderLoadout(s);
     else if (this.tab === 'forge') this.renderForge(s);

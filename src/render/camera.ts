@@ -23,6 +23,11 @@ export interface RoomCamera {
   readonly shakeLevel: number;
   /** Player setting: scales every shake, 0..1. */
   shakeScale: number;
+  /**
+   * Shift the picture up by this fraction of the screen height (0 = centred), for screens whose
+   * lower part is covered by a panel (the camp).
+   */
+  setShiftUp(frac: number): void;
 }
 
 export function createRoomCamera(): RoomCamera {
@@ -32,6 +37,7 @@ export function createRoomCamera(): RoomCamera {
   let shakeTime = 0.0001;
   let shakeLeft = 0;
   let t = 0;
+  let shiftUp = 0;
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const ndc = new THREE.Vector2();
@@ -84,6 +90,8 @@ export function createRoomCamera(): RoomCamera {
     camera.lookAt(sx, sy * 0.5, lookZ);
     camera.near = Math.max(0.5, dist * 0.4);
     camera.far = dist * 2.5;
+    if (shiftUp !== 0) camera.setViewOffset(1000 * camera.aspect, 1000, 0, shiftUp * 1000, 1000 * camera.aspect, 1000);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
 
@@ -114,6 +122,10 @@ export function createRoomCamera(): RoomCamera {
     },
     setAspect(aspect) {
       camera.aspect = aspect;
+      place();
+    },
+    setShiftUp(frac) {
+      shiftUp = frac;
       place();
     },
     groundAt(ndcX, ndcY, out) {

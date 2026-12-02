@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOMS } from '../../src/content/rooms';
+import { CAMP_ROOM, ROOMS, campRoomFor } from '../../src/content/rooms';
 import { buildRoom, collideCircle, validateRoomDef } from '../../src/sim/room';
 
 describe('room definitions', () => {
@@ -19,6 +19,35 @@ describe('room definitions', () => {
     const room = buildRoom({ id: 'd', grid: ['P.X', '...', 'm@.'] });
     expect(room.props.map((p) => p.kind)).toEqual(['pillar', 'crate', 'mushroom_cluster']);
     expect(room.solids).toHaveLength(2);
+  });
+});
+
+describe('the camp', () => {
+  const kinds = (open: { forge: boolean; codex: boolean; riftGate: boolean }): string[] => buildRoom(campRoomFor(open)).props.map((p) => p.kind);
+
+  it('shows only the stations you have opened', () => {
+    const first = kinds({ forge: false, codex: false, riftGate: false });
+    expect(first).toEqual(expect.arrayContaining(['trophy_wall', 'camp_tent', 'campfire']));
+    for (const k of ['forge', 'codex_lectern', 'rift_gate']) expect(first).not.toContain(k);
+    expect(kinds({ forge: true, codex: true, riftGate: true })).toEqual(expect.arrayContaining(['forge', 'codex_lectern', 'rift_gate']));
+    expect(kinds({ forge: true, codex: false, riftGate: false })).toContain('forge');
+  });
+
+  it('stands its stations square to the camera inside the walls, and you can walk round the fire', () => {
+    const room = buildRoom(CAMP_ROOM);
+    for (const p of room.props) {
+      if (p.kind === 'trophy_wall') expect(p.rot).toBe(0);
+    }
+    for (const b of room.solids) {
+      expect(b.x0).toBeGreaterThanOrEqual(-room.width / 2 - 0.25);
+      expect(b.x1).toBeLessThanOrEqual(room.width / 2 + 0.25);
+      expect(b.z0).toBeGreaterThanOrEqual(-room.depth / 2 - 0.25);
+    }
+    // The spawn is free, and the wall's footprint is wide (one solid, not a 1 m square).
+    const out = { x: 0, z: 0 };
+    expect(collideCircle(room, room.spawn.x, room.spawn.z, 0.3, out)).toBe(false);
+    const wall = room.solids.find((b) => b.x1 - b.x0 > 3);
+    expect(wall).toBeDefined();
   });
 });
 

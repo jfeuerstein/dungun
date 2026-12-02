@@ -27,7 +27,13 @@ export type PropKind =
   | 'campfire'
   | 'chest'
   | 'stairs_down'
-  | 'dummy';
+  | 'dummy'
+  // Camp stations (the home camp only).
+  | 'trophy_wall'
+  | 'forge'
+  | 'codex_lectern'
+  | 'rift_gate'
+  | 'camp_tent';
 
 export interface Prop {
   kind: PropKind;
@@ -78,11 +84,24 @@ const SOLID_HALF: Partial<Record<PropKind, number>> = {
 };
 
 /**
+ * Camp stations stand square to the camera (or turned toward the room's middle), nudged from their cell
+ * centre, with a rectangular footprint: [yaw, dx, dz, half width, half depth].
+ */
+const STATION: Partial<Record<PropKind, readonly [number, number, number, number, number]>> = {
+  trophy_wall: [0, 0, -0.55, 1.8, 0.3],
+  rift_gate: [-0.25, 0.1, -0.2, 1.1, 0.45],
+  camp_tent: [0.35, 0.2, 0, 1.1, 0.95],
+  forge: [0.45, 0.3, 0, 0.75, 0.6],
+  codex_lectern: [-0.45, -0.3, 0, 0.45, 0.35],
+};
+
+/**
  * Cell codes: `.` floor, `,` cracked floor, `;` root-veined floor, `P` pillar, `R` rubble, `X` crate,
  * `M` tall mushroom, `m` mushroom cluster (walk-through), `F` campfire, `C` chest, `S` stairs down,
- * `@` player spawn, `e` enemy spawn, `d` training dummy.
+ * `@` player spawn, `e` enemy spawn, `d` training dummy; camp stations: `W` trophy wall, `H` forge
+ * (hearth), `K` codex lectern, `O` rift gate, `T` tent.
  */
-export const CELL_CODES = '.,;PRXMmFCS@ed';
+export const CELL_CODES = '.,;PRXMmFCS@edWHKOT';
 
 const PROP_FOR: Record<string, PropKind | undefined> = {
   P: 'pillar',
@@ -94,6 +113,11 @@ const PROP_FOR: Record<string, PropKind | undefined> = {
   C: 'chest',
   S: 'stairs_down',
   d: 'dummy',
+  W: 'trophy_wall',
+  H: 'forge',
+  K: 'codex_lectern',
+  O: 'rift_gate',
+  T: 'camp_tent',
 };
 
 /** Centre of grid cell (col, row) in room coordinates. */
@@ -154,6 +178,15 @@ export function buildRoom(def: RoomDef, variantSeed = 0): Room {
       if (ch === 'e') room.enemySpawns.push(at);
       const kind = PROP_FOR[ch];
       if (!kind) continue;
+      const st = STATION[kind];
+      if (st) {
+        const [rot, dx, dz, hw, hd] = st;
+        const x = at.x + dx;
+        const z = at.z + dz;
+        room.props.push({ kind, x, z, rot, solid: true });
+        room.solids.push({ x0: x - hw, z0: z - hd, x1: x + hw, z1: z + hd });
+        continue;
+      }
       const half = SOLID_HALF[kind];
       const solid = half !== undefined;
       room.props.push({ kind, x: at.x, z: at.z, rot: ((h >>> 4) % 4) * (Math.PI / 2), solid });
