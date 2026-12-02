@@ -1,0 +1,56 @@
+/** Contract between the app and the e2e / perf harness (tests/e2e, tests/perf). */
+export interface HdTestState {
+  tick: number;
+  /** Which screen is up: 'title', 'play', ... */
+  screen: string;
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  facing: number;
+  hp: number;
+  dodging: boolean;
+  dodgeCd: number;
+  /** Types of the sim events since the previous state() call, in order. */
+  events?: string[];
+  /** Flicks the gesture recogniser has fired. */
+  flicks?: number;
+  stick?: boolean;
+  /** Rows in the feel panel (0 when it is not open). */
+  feelRows?: number;
+  /** Where each loaded model came from. */
+  models?: Record<string, 'glb' | 'standin'>;
+  audio?: { running: boolean; loaded: number };
+  /** Anything else a screen wants a route to be able to assert on. */
+  ui?: Record<string, string | number | boolean>;
+}
+
+export interface HdPerfStats {
+  frames: number;
+  workMs: number[];
+  drawCalls: number;
+  triangles: number;
+  /** Milliseconds of each sim step in those frames, in order. */
+  stepMs?: number[];
+}
+
+export interface HdHook {
+  ready: boolean;
+  /** true when opened with ?e2e: the app does not run its own rAF loop */
+  manual: boolean;
+  /** manual mode only: step the sim `ticks` fixed steps (sampling current input each step), then render exactly one frame */
+  advance(ticks: number): void;
+  state(): HdTestState;
+  stats(): HdPerfStats;
+  resetStats(): void;
+}
+
+declare global {
+  interface Window {
+    __hd?: HdHook;
+  }
+}
+
+export function installHook(hook: HdHook): void {
+  window.__hd = hook;
+}

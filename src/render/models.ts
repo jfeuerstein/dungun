@@ -1,0 +1,222 @@
+/**
+ * Model registry: Blender glTF models where they exist (assets/models, listed by the manifests the
+ * Blender scripts write), primitive stand-ins (standins.ts) everywhere else, behind one API.
+ *
+ * Every mesh gets an ink material per palette role (`pal_<role>`), coloured from the manifest's
+ * role table (display sRGB). `makeModel(name)` returns a fresh instance whose named parts can be
+ * found with `part(obj, name)` and animated by code.
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { hexColor, inkMaterial } from './look';
+import { STANDINS, type Shape, type StandinSpec } from './standins';
+
+export interface ModelEntry {
+  name: string;
+  file: string;
+  size: [number, number, number];
+  tris: number;
+  parts: string[];
+  sockets: string[];
+  roles: Record<string, string>;
+}
+
+const manifests = import.meta.glob<ModelEntry[]>('../../assets/models/manifest.*.json', { eager: true, import: 'default' });
+const urls = import.meta.glob<string>('../../assets/models/*.glb', { eager: true, query: '?url', import: 'default' });
+
+const ENTRIES = new Map<string, ModelEntry>();
+for (const list of Object.values(manifests)) for (const e of list) ENTRIES.set(e.name, e);
+
+function urlFor(name: string): string | null {
+  const e = ENTRIES.get(name);
+  const file = e?.file.split('/').pop() ?? `${name}.glb`;
+  for (const [path, url] of Object.entries(urls)) if (path.endsWith('/' + file)) return url;
+  return null;
+}
+
+/** Roles drawn unlit and never inked. */
+const GLOW_ROLES = new Set(['pal_glow']);
+
+const templates = new Map<string, THREE.Object3D>();
+/** Where each loaded model came from, for the debug panel and tests. */
+export const modelSource = new Map<string, 'glb' | 'standin'>();
+
+function roleMaterial(cache: Map<string, THREE.Material>, role: string, hex: string): THREE.Material {
+  let m = cache.get(role);
+  if (!m) {
+    m = inkMaterial(hex, { glow: GLOW_ROLES.has(role) });
+    m.userData.role = role;
+    cache.set(role, m);
+  }
+  return m;
+}
+
+/** Non-indexed, position + flat per-face normal only: what the ink material expects. */
+export function flatGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g;
+  for (const attr of Object.keys(out.attributes)) if (attr !== 'position') out.deleteAttribute(attr);
+  out.computeVertexNormals();
+  if (out !== g) g.dispose();
+  return out;
+}
+
+function shapeGeometry(s: Shape): THREE.BufferGeometry {
+  return flatGeometry(rawShape(s));
+}
+
+function rawShape(s: Shape): THREE.BufferGeometry {
+  switch (s.kind) {
+    case 'box':
+      return new THREE.BoxGeometry(s.w, s.h, s.d);
+    case 'cyl':
+      return new THREE.CylinderGeometry(s.rTop, s.rBottom, s.h, s.segs ?? 8);
+    case 'cone':
+      return new THREE.ConeGeometry(s.r, s.h, s.segs ?? 8);
+    case 'sphere': {
+      const g = new THREE.IcosahedronGeometry(s.r, 1);
+      g.scale(s.sx ?? 1, s.sy ?? 1, s.sz ?? 1);
+      return g;
+    }
+  }
+}
+
+function buildStandin(name: string, spec: StandinSpec): THREE.Object3D {
+  const root = new THREE.Group();
+  root.name = name;
+  const mats = new Map<string, THREE.Material>();
+  const byName = new Map<string, THREE.Object3D>();
+  for (const p of spec.parts) {
+    const part = new THREE.Group();
+    part.name = p.name;
+    part.position.set(...p.pivot);
+    const pieces = [{ at: p.at, shape: p.shape, role: p.role }, ...(p.extra ?? [])];
+    for (const piece of pieces) {
+      const mesh = new THREE.Mesh(shapeGeometry(piece.shape), roleMaterial(mats, piece.role, spec.roles[piece.role] ?? '#ff00ff'));
+      mesh.position.set(...piece.at);
+      mesh.name = `${p.name}_mesh`;
+      part.add(mesh);
+    }
+    (p.parent ? byName.get(p.parent) : root)?.add(part);
+    byName.set(p.name, part);
+  }
+  for (const s of spec.sockets ?? []) {
+    const o = new THREE.Object3D();
+    o.name = s.name;
+    o.position.set(...s.at);
+    byName.get(s.parent)?.add(o);
+  }
+  return root;
+}
+
+/** glTF base colours are linear; the game authors colours in display sRGB. */
+function linearToHex(c: THREE.Color): string {
+  const tmp = c.clone().convertLinearToSRGB();
+  return '#' + tmp.getHexString();
+}
+
+function adoptGltf(name: string, scene: THREE.Object3D): THREE.Object3D {
+  const entry = ENTRIES.get(name);
+  const mats = new Map<string, THREE.Material>();
+  scene.name = name;
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const apply = (m: THREE.Material): THREE.Material => {
+      const role = m.name && m.name.startsWith('pal_') ? m.name.replace(/\.\d+$/, '') : 'pal_misc';
+      const std = m as THREE.MeshStandardMaterial;
+      const hex = entry?.roles[role] ?? (std.color ? linearToHex(std.color) : '#ff00ff');
+      return roleMaterial(mats, role, hex);
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(apply) : apply(mesh.material);
+    mesh.geometry = flatGeometry(mesh.geometry);
+  });
+  return scene;
+}
+
+let forceStandins = false;
+/** Draw stand-ins even where Blender models exist (?standins). */
+export function setForceStandins(on: boolean): void {
+  forceStandins = on;
+}
+
+/** Load every model in `names` (GLB where present, stand-in otherwise). Safe to call repeatedly. */
+export async function loadModels(names: readonly string[]): Promise<void> {
+  const loader = new GLTFLoader();
+  await Promise.all(
+    names.map(async (name) => {
+      if (templates.has(name)) return;
+      const url = forceStandins ? null : urlFor(name);
+      if (url) {
+        try {
+          const gltf = await loader.loadAsync(url);
+          templates.set(name, adoptGltf(name, gltf.scene));
+          modelSource.set(name, 'glb');
+          return;
+        } catch (_e) {
+          /* fall through to the stand-in */
+        }
+      }
+      const spec = STANDINS[name];
+      if (!spec) throw new Error(`no model or stand-in for '${name}'`);
+      templates.set(name, buildStandin(name, spec));
+      modelSource.set(name, 'standin');
+    }),
+  );
+}
+
+/** A new instance of a loaded model. Materials are shared with the template unless `ownMaterials`. */
+export function makeModel(name: string, ownMaterials = false): THREE.Object3D {
+  const t = templates.get(name);
+  if (!t) throw new Error(`model '${name}' not loaded`);
+  const o = t.clone(true);
+  if (ownMaterials) {
+    const cache = new Map<THREE.Material, THREE.Material>();
+    o.traverse((c) => {
+      const mesh = c as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const own = (m: THREE.Material): THREE.Material => {
+        let n = cache.get(m);
+        if (!n) {
+          n = m.clone();
+          n.userData.role = m.userData.role;
+          const u = (m as THREE.ShaderMaterial).uniforms;
+          const nu = (n as THREE.ShaderMaterial).uniforms;
+          // Keep the shared look uniforms shared; copy the per-material ones.
+          if (u && nu) for (const k of ['uShadow', 'uLight', 'uTerminator']) if (u[k]) nu[k] = u[k];
+          cache.set(m, n);
+        }
+        return n;
+      };
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
+    });
+  }
+  return o;
+}
+
+/** A named part of a model instance (or null). */
+export function part(obj: THREE.Object3D, name: string): THREE.Object3D | null {
+  return obj.getObjectByName(name) ?? null;
+}
+
+/** Every distinct material of an instance, by role. */
+export function materialsByRole(obj: THREE.Object3D): Map<string, THREE.Material> {
+  const out = new Map<string, THREE.Material>();
+  obj.traverse((c) => {
+    const mesh = c as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) out.set(m.userData.role as string, m);
+  });
+  return out;
+}
+
+/** Model footprint from the manifest, or measured from the template. */
+export function modelSize(name: string): [number, number, number] {
+  const e = ENTRIES.get(name);
+  if (e) return e.size;
+  const t = templates.get(name);
+  if (!t) return [1, 1, 1];
+  const b = new THREE.Box3().setFromObject(t);
+  return [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y];
+}
+
+export { hexColor };

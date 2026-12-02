@@ -1,0 +1,62 @@
+/** DOM helpers and the overlay's stylesheet (one place, injected once). */
+
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/** Overlay colours: the ink, bone and gold of the look; telegraph red-orange is never used here. */
+export const UI = {
+  ink: '#16141c',
+  ink2: '#2a2630',
+  bone: '#efe6d2',
+  bone2: '#c9bfb5',
+  gold: '#e3b54a',
+  teal: '#7fc8b0',
+  plum: '#5a5468',
+  violet: '#b48ae8',
+};
+
+const CSS = `
+.hd-root { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif; color: ${UI.bone}; }
+.hd-root * { box-sizing: border-box; }
+.hd-safe { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.hd-hud { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; align-items: center; gap: 10px; }
+.hd-hearts { display: flex; gap: 4px; }
+.hd-heart { width: 18px; height: 16px; background: ${UI.bone}; border: 2px solid ${UI.ink}; border-radius: 3px 3px 9px 9px; box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-heart.empty { background: ${UI.ink2}; }
+.hd-dodge { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 2px solid ${UI.ink}; background: conic-gradient(${UI.teal} var(--k, 360deg), ${UI.ink2} 0); box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-dodge.ready { background: ${UI.teal}; }
+.hd-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(239,230,210,0.28); background: rgba(22,20,28,0.18); display: none; }
+.hd-stick.on { display: block; }
+.hd-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(239,230,210,0.55); border: 2px solid ${UI.ink}; }
+.hd-tag { display: inline-block; background: ${UI.ink}; color: ${UI.bone}; border: 2px solid ${UI.bone}; border-radius: 10px; padding: 8px 14px; font-weight: 800; letter-spacing: 0.04em; box-shadow: 0 3px 0 ${UI.ink}; }
+.hd-btn { pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-select: none; background: ${UI.bone}; color: ${UI.ink}; border: 3px solid ${UI.ink}; border-radius: 12px; padding: 12px 22px; font: inherit; font-weight: 900; font-size: 18px; letter-spacing: 0.06em; box-shadow: 0 4px 0 ${UI.ink}; }
+.hd-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 ${UI.ink}; }
+.hd-btn.gold { background: ${UI.gold}; }
+.hd-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; pointer-events: auto; background: radial-gradient(ellipse at 50% 40%, rgba(42,38,48,0.55), rgba(22,20,28,0.92)); text-align: center; padding: 24px; }
+.hd-title { font-size: 44px; font-weight: 900; letter-spacing: 0.08em; color: ${UI.bone}; text-shadow: 0 3px 0 ${UI.ink}, 0 0 24px rgba(127,200,176,0.25); }
+.hd-sub { font-size: 15px; color: ${UI.bone2}; max-width: 300px; line-height: 1.4; }
+.hd-hint { font-size: 13px; color: ${UI.bone2}; opacity: 0.85; }
+.hd-rotate { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: ${UI.ink}; pointer-events: auto; z-index: 20; }
+.hd-rotate.on { display: flex; }
+.hd-ticket { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); pointer-events: auto; display: none; align-items: center; gap: 10px; }
+.hd-ticket.on { display: flex; }
+.hd-debug { position: absolute; right: 6px; top: 50px; width: 230px; max-height: 70vh; overflow: auto; pointer-events: auto; background: rgba(22,20,28,0.92); border: 1px solid ${UI.plum}; border-radius: 8px; font: 11px ui-monospace, Menlo, monospace; padding: 6px; touch-action: pan-y; }
+.hd-debug label { display: grid; grid-template-columns: 1fr 70px; gap: 4px; align-items: center; margin: 2px 0; }
+.hd-debug input { width: 70px; font: inherit; background: ${UI.ink2}; color: ${UI.bone}; border: 1px solid ${UI.plum}; border-radius: 3px; }
+.hd-debug .row { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+.hd-debug button { font: inherit; background: ${UI.plum}; color: ${UI.bone}; border: 0; border-radius: 3px; padding: 4px 6px; }
+.hd-debug .stat { color: ${UI.teal}; white-space: pre; }
+`;
+
+let injected = false;
+export function injectStyles(): void {
+  if (injected) return;
+  injected = true;
+  const s = document.createElement('style');
+  s.textContent = CSS;
+  document.head.appendChild(s);
+}
