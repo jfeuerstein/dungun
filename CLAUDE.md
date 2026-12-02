@@ -31,7 +31,8 @@ tuning list: `docs/PLAYTEST.md`.
 - `src/ui/` DOM overlay: HUD, screens, cards.
 - `src/app/` boot, main loop, saves, settings, debug panel, PWA glue, test hook.
 - `assets/models/` Blender-built `.glb` files and their manifests; `assets/audio/` CC0 sounds and `LICENSES.md`.
-- `tools/blender/` model sources (Python, run headless with the Blender skill); `tools/audio/` processing.
+- `tools/blender/` model sources (Python, run headless with the Blender skill), including
+  `tools/blender/tripo/` (Tripo output → the model contract); `tools/audio/` processing.
 - `scripts/` the gate, the icon generator, the service-worker generator.
 - `tests/unit`, `tests/sim`, `tests/e2e`, `tests/perf`.
 
@@ -50,8 +51,13 @@ tuning list: `docs/PLAYTEST.md`.
   from the component library in `src/sim/combat/`. Adding a monster must not need engine code.
 - **Reserved colour.** Enemy telegraphs own red-orange (hue 0°–35°, saturation > 0.5). Nothing else may
   use it; a content test enforces this for effects.
-- **Assets.** Models are Blender glTF built from scripts in `tools/blender/` (stand-ins in
-  `src/render/standins.ts` until they exist); audio is CC0 only, every file logged in
+- **Assets.** Models are glTF that meet the contract in `docs/ART.md`. **Complicated models**
+  (characters, creatures, bosses: anything organic or sculpted) are generated with the **Tripo Studio
+  MCP** (`https://msapi.tripo3d.ai/mcp`, a claude.ai connector) and then converted to the contract by
+  `tools/blender/tripo/` (flat palette roles, named parts at their joints, the triangle budget). Simple
+  hard-surface pieces (room kit, props, camp stations, weapons) stay scripted in `tools/blender/`.
+  Stand-ins live in `src/render/standins.ts` until a model exists. Tripo spends the owner's credits:
+  say what a batch will cost before running it. Audio is CC0 only, every file logged in
   `assets/audio/LICENSES.md`.
 - **Strict TypeScript.** No `any`, no non-null `!` on things that can be null at runtime.
 - **Allocation.** No per-tick or per-frame allocation in sim or render hot paths; use pools and scratch objects.

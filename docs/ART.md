@@ -31,8 +31,18 @@ effect, UI accent or prop may use it. A content test enforces it for effects; mo
 | Export | one `.glb` per model in `assets/models/`, Draco off, no cameras or lights |
 
 Sources live in `tools/blender/` as Python scripts run headless through the Blender skill; every
-`.glb` is reproducible from its script (`tools/blender/build_all.sh`). `assets/models/manifest.json`
-lists each model's size, triangles, parts, sockets and roles, and is what the game loads.
+scripted `.glb` is reproducible from its script (`tools/blender/build_all.sh`). The
+`assets/models/manifest.*.json` files list each model's size, triangles, parts, sockets and roles, and
+are what the game loads.
+
+**Complicated models come from Tripo Studio** (owner's rule, DECISIONS 45): characters, creatures and
+bosses are generated through the Tripo Studio MCP, then converted by `tools/blender/tripo/convert.py`
+to this contract: the texture is quantised to the model's palette roles (so the look stays flat and
+Sable-like and the game can still recolour roles), the mesh is reduced to the budget, and faces are
+split into the parts listed below with their joints from the character's `parts.json`. The converted
+file replaces the scripted one under the same name, so the game needs no change. Keep the Tripo source
+GLB's task id and prompt in the character's `tools/blender/tripo/specs/<name>.json` so it can be
+regenerated. Room kit, props, camp stations and weapons stay scripted.
 
 Until a model exists, the game draws a primitive stand-in with the same name, size and parts.
 

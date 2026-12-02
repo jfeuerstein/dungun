@@ -150,3 +150,10 @@ last. Entries are tagged with the milestone they were made in.
     stand in the camp only once they open, so the camp fills up as you go; the tent and the trophy wall
     are there from the start, and the wall carries your best twelve trophies, tinted by monster. The
     camp plays the camp tune. Campfires (home and mid-run) got a flickering gold flame: they had none.
+45. *[M5, owner]* **Tripo Studio for complicated models.** The owner asked for the Tripo Studio MCP to be
+    used for any complicated model. Read as: characters, creatures and bosses (the player, the six
+    monsters, the Spore Queen and anything like them later); hard-surface pieces stay scripted in
+    Blender. Tripo's output (dense, textured, one mesh) is converted to the model contract by
+    `tools/blender/tripo/`, which keeps the flat palette look and the named, jointed parts the code
+    animates, so a Tripo model is a drop-in replacement. Tripo spends the owner's credits (no free
+    retries), so a batch's cost is stated before it runs.
