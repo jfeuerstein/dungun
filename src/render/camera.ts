@@ -21,6 +21,8 @@ export interface RoomCamera {
   groundAt(ndcX: number, ndcY: number, out: THREE.Vector3): THREE.Vector3 | null;
   /** Current shake magnitude, m. */
   readonly shakeLevel: number;
+  /** Player setting: scales every shake, 0..1. */
+  shakeScale: number;
 }
 
 export function createRoomCamera(): RoomCamera {
@@ -100,7 +102,10 @@ export function createRoomCamera(): RoomCamera {
       shakeLeft = Math.max(0, shakeLeft - dt);
       place();
     },
+    shakeScale: 1,
     shake(amount, time) {
+      amount *= this.shakeScale;
+      if (amount <= 0) return;
       const cur = shakeLeft > 0 ? shakeAmp * (shakeLeft / shakeTime) ** 2 : 0;
       if (amount < cur) return;
       shakeAmp = amount;

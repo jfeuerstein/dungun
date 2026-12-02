@@ -29,6 +29,8 @@ import { Hud } from '../ui/hud';
 import { RotateCard, rotateShown } from '../ui/rotate';
 import { Banner, BossBar, CampfireSheet, ChoiceCard, DropCard, Summary } from '../ui/runUi';
 import { Camp } from '../ui/camp';
+import { PauseSheet, SettingsSheet } from '../ui/menus';
+import { COMFORT } from '../render/look';
 import { Sandbox } from '../ui/sandbox';
 import { botInput } from './bot';
 import { createDebugPanel, type DebugPanel } from './debugPanel';
@@ -37,6 +39,7 @@ import { parseParams } from './params';
 import { appVersion, createPwa } from './pwa';
 import { RunBot } from './runBot';
 import { createSaveStore } from './save';
+import { FrameWatch, loadSettings, lowerScale, storeSettings, type Settings } from './settings';
 import { installHook, type HdPerfStats, type HdTestState } from './testHook';
 import { createWorld, type World } from './world';
 
@@ -84,12 +87,21 @@ async function boot(): Promise<void> {
   const uiRoot = document.getElementById('ui') as HTMLElement;
   uiRoot.classList.add('hd-root');
 
-  const view = createView(canvas);
-  view.ink.enabled = !params.noink;
+  let settings: Settings = loadSettings();
+  const view = createView(canvas, params.e2e ? 2 : settings.scale);
   const audio = createAudio({ muted: params.mute });
   // Starts as soon as the first touch unlocks audio and the loop has decoded.
   audio.music('hollows_explore');
-  const haptics = createHaptics(() => !params.nohaptics && !params.e2e);
+  const haptics = createHaptics(() => settings.haptics && !params.nohaptics && !params.e2e);
+  const applySettings = (): void => {
+    view.ink.enabled = settings.ink && !params.noink;
+    view.cam.shakeScale = settings.shake;
+    COMFORT.flash = settings.flash;
+    audio.setVolumes(settings.sfx, settings.music);
+    if (!params.e2e) view.setMaxPixelRatio(settings.scale);
+  };
+  applySettings();
+  const frameWatch = new FrameWatch();
   setForceStandins(params.standins);
   const store = createSaveStore({ memoryOnly: params.e2e });
   let save: SaveData = await store.load();
@@ -265,7 +277,46 @@ async function boot(): Promise<void> {
     },
   });
   camp.el.appendChild(el('div', 'hd-hint', `v${appVersion()} · drag to move · flick to dodge`));
+  const gear = el('button', 'hd-btn small', 'SETTINGS');
+  gear.dataset.hd = 'campSettings';
+  camp.el.querySelector('.hd-campfoot')?.appendChild(gear);
   uiRoot.appendChild(camp.el);
+  const settingsSheet = new SettingsSheet(
+    () => settings,
+    (next) => {
+      settings = next;
+      storeSettings(settings);
+      applySettings();
+    },
+    // Opened from the pause menu mid-game: back to it when done.
+    () => {
+      if (screen === 'play') pause.show(world.sim.run !== null);
+    },
+  );
+  gear.addEventListener('click', () => settingsSheet.open());
+  const pause = new PauseSheet(
+    () => pause.hide(),
+    () => {
+      pause.hide();
+      settingsSheet.open();
+    },
+    () => {
+      pause.hide();
+      const s = world.sim;
+      if (s.run) s.run.abandon(s);
+      else {
+        restart('camp');
+        showScreen('title');
+      }
+    },
+  );
+  uiRoot.append(pause.el, settingsSheet.el);
+  hud.pauseChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+  hud.pauseChip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    gestures.cancel();
+    pause.show(world.sim.run !== null);
+  });
 
   const showScreen = (s: typeof screen): void => {
     screen = s;
@@ -314,6 +365,10 @@ async function boot(): Promise<void> {
     onChange: () => ticket.classList.toggle('on', pwa.updateReady),
   });
   reload.addEventListener('click', () => pwa.applyUpdate());
+  if (pwa.iosHint) {
+    const hint = el('div', 'hd-installhint', 'On iPhone: tap Share, then Add to Home Screen, to play full screen and offline.');
+    camp.el.insertBefore(hint, camp.el.querySelector('.hd-campfoot'));
+  }
 
   // --- Debug panel ---
   let debug: DebugPanel | null = null;
@@ -334,7 +389,7 @@ async function boot(): Promise<void> {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  const overlayOpen = (): boolean => sandboxOpen || dropCard.isOpen || campfire.isOpen;
+  const overlayOpen = (): boolean => sandboxOpen || dropCard.isOpen || campfire.isOpen || pause.isOpen || settingsSheet.isOpen;
   window.addEventListener('pointerdown', (e) => {
     audio.unlock();
     if (screen !== 'play' || overlayOpen()) return;
@@ -389,6 +444,8 @@ async function boot(): Promise<void> {
     if (hidden) {
       gestures.cancel();
       void store.flush();
+      // Coming back to a fight mid-swing is no fun: pause runs when the app is hidden.
+      if (screen === 'play' && world.sim.run && world.sim.run.phase !== 'over') pause.show(true);
     }
   });
 
@@ -487,6 +544,14 @@ async function boot(): Promise<void> {
     }
     if (steps === MAX_STEPS_PER_FRAME) acc = 0;
     renderFrame(acc / DT, dt);
+    if (settings.autoQuality && !params.bot && screen === 'play' && frameWatch.frame(dt)) {
+      const next = lowerScale(settings.scale);
+      if (next !== null) {
+        settings = { ...settings, scale: next };
+        storeSettings(settings);
+        applySettings();
+      }
+    }
     stats.frames++;
     stats.workMs.push(performance.now() - t0);
     requestAnimationFrame(frame);
@@ -546,7 +611,7 @@ async function boot(): Promise<void> {
               kills: run.kills,
             }
           : undefined,
-        ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen },
+        ui: { updateOffered: pwa.updateReady, swState: pwa.swState, rest: rest.classList.contains('on'), campfire: campfire.isOpen, paused: pause.isOpen, settings: settingsSheet.isOpen, shake: settings.shake },
       };
       return out;
     },

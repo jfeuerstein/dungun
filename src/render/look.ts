@@ -33,6 +33,9 @@ export function hexColor(hex: number | string, out: THREE.Color = new THREE.Colo
   return out.setRGB(((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255);
 }
 
+/** Player comfort settings the renderer reads (src/app/settings.ts). */
+export const COMFORT = { flash: 1 };
+
 /** Shared uniforms: changing these restyles every ink material at once. */
 export const SHARED = {
   uShadow: { value: LOOK.shadowTint.clone() },

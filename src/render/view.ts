@@ -23,12 +23,15 @@ export interface View {
   height: number;
   pixelRatio: number;
   resize(): void;
+  /** Cap device pixels per CSS pixel (quality setting) and resize. */
+  setMaxPixelRatio(v: number): void;
   render(): void;
   /** Draw calls and triangles of the last frame. */
   info(): { calls: number; triangles: number };
 }
 
-export function createView(canvas: HTMLCanvasElement, maxPixelRatio = MAX_PIXEL_RATIO): View {
+export function createView(canvas: HTMLCanvasElement, maxPixelRatioStart = MAX_PIXEL_RATIO): View {
+  let maxPixelRatio = maxPixelRatioStart;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
   renderer.setClearColor(LOOK.void, 0);
   renderer.autoClear = false;
@@ -50,6 +53,10 @@ export function createView(canvas: HTMLCanvasElement, maxPixelRatio = MAX_PIXEL_
     width: 1,
     height: 1,
     pixelRatio: 1,
+    setMaxPixelRatio(v) {
+      maxPixelRatio = v;
+      view.resize();
+    },
     resize() {
       const w = Math.max(1, canvas.clientWidth || window.innerWidth);
       const h = Math.max(1, canvas.clientHeight || window.innerHeight);

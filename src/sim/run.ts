@@ -492,6 +492,13 @@ export class Run {
     return made;
   }
 
+  /** Give up: the run ends as a fall (socketed trophies still come home). */
+  abandon(sim: Sim): void {
+    if (this.phase === 'over') return;
+    this.pending = null;
+    this.finish(sim, 'died');
+  }
+
   /** After the boss: go home with everything. */
   surface(sim: Sim): void {
     if (this.phase !== 'choice') return;

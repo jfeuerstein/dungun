@@ -90,6 +90,10 @@ const CSS = `
 .hd-campfoot { display: flex; gap: 10px; align-items: center; justify-content: center; padding-top: 8px; }
 .hd-codex { margin: 6px 14px; padding: 10px; background: ${UI.ink2}; border: 2px solid ${UI.plum}; border-radius: 12px; display: flex; flex-direction: column; gap: 3px; }
 .hd-relic { pointer-events: none; color: #f0b8c8; border-color: #d43a6a; }
+.hd-setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; font-weight: 700; }
+.hd-setrow input[type=range] { flex: 0 0 55%; accent-color: ${UI.gold}; }
+.hd-pause { z-index: 12; }
+.hd-installhint { font-size: 13px; color: ${UI.gold}; text-align: center; padding: 0 18px; }
 .hd-debug { position: absolute; right: 6px; top: 50px; width: 230px; max-height: 70vh; overflow: auto; pointer-events: auto; background: rgba(22,20,28,0.92); border: 1px solid ${UI.plum}; border-radius: 8px; font: 11px ui-monospace, Menlo, monospace; padding: 6px; touch-action: pan-y; }
 .hd-debug label { display: grid; grid-template-columns: 1fr 70px; gap: 4px; align-items: center; margin: 2px 0; }
 .hd-debug input { width: 70px; font: inherit; background: ${UI.ink2}; color: ${UI.bone}; border: 1px solid ${UI.plum}; border-radius: 3px; }

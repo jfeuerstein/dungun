@@ -12,6 +12,8 @@ export class Hud {
   readonly buildChip: HTMLButtonElement;
   /** The equipped relic (runs). */
   readonly relicChip: HTMLElement;
+  /** Pause. */
+  readonly pauseChip: HTMLButtonElement;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
   private lastHp = -1;
@@ -28,7 +30,10 @@ export class Hud {
     this.buildChip.dataset.hd = 'buildChip';
     this.relicChip = el('div', 'hd-chip hd-relic');
     this.relicChip.style.display = 'none';
-    bar.append(this.hearts, this.relicChip, this.frameChip, this.buildChip, this.dodge);
+    this.pauseChip = el('button', 'hd-chip', 'II');
+    this.pauseChip.style.marginLeft = '0';
+    this.pauseChip.dataset.hd = 'pause';
+    bar.append(this.hearts, this.relicChip, this.frameChip, this.buildChip, this.dodge, this.pauseChip);
     this.el.appendChild(bar);
     this.stick = el('div', 'hd-stick');
     this.knob = el('div', 'hd-knob');

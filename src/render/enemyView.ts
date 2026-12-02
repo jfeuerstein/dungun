@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { Combat } from '../sim/combat/combat';
 import type { Enemy } from '../sim/combat/types';
 import { MONSTERS } from '../content/monsters';
-import { blobShadowMaterial, instancedInk } from './look';
+import { blobShadowMaterial, COMFORT, instancedInk } from './look';
 import { makeModel, part } from './models';
 
 /** Enemies of one kind drawn at most. */
@@ -283,7 +283,7 @@ export function createEnemyView(fx: THREE.Scene): EnemyView {
           shadowK = Math.max(0, 1 - k);
         }
         b.rig.updateMatrixWorld(true);
-        const flash = e.flash > 0 ? Math.min(1, e.flash / 0.1) * 0.85 : 0;
+        const flash = e.flash > 0 ? Math.min(1, e.flash / 0.1) * 0.85 * COMFORT.flash : 0;
         for (const m of b.meshes) {
           m.inst.setMatrixAt(b.count, m.src.matrixWorld);
           m.flash.setX(b.count, flash);
