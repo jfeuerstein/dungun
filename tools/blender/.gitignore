@@ -1,0 +1,5 @@
+# Blender build outputs: .blend files, check sheets, reports. Every .glb is rebuilt from its script.
+build/
+*.blend
+*.blend1
+__pycache__/
