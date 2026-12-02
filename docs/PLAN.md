@@ -137,82 +137,98 @@ These prove the mechanics hold. Whether it feels good is only ever settled on th
 Each milestone ends with a green gate, a PR to `main`, a deploy, a tag, and a short test script in
 `docs/PLAYTEST.md`. Work on the next milestone starts straight away; gate feedback is folded in.
 
-### M0 — Foundations `[ ]`
+### M0 — Foundations `[x]`
 
-- [ ] Seed `main`; scaffold ported from Shmoove (Vite, strict TS, ESLint purity rules, Vitest,
+- [x] Seed `main`; scaffold ported from Shmoove (Vite, strict TS, ESLint purity rules, Vitest,
       Playwright e2e, perf harness, `npm run gate`)
-- [ ] PWA shell: manifest, icons, service worker, update prompt, iOS meta, safe areas, rotate card,
+- [x] PWA shell: manifest, icons, service worker, update prompt, iOS meta, safe areas, rotate card,
       audio unlock and session handling
-- [ ] Pages workflow; cloud environment setup script (dependencies, Blender)
-- [ ] Asset pipeline: glTF loader with stand-ins, audio loader, `assets/LICENSES.md`, Blender tooling hook
-- [ ] `CLAUDE.md`, `docs/DESIGN.md` (snapshot plus the decisions above), `docs/DECISIONS.md`,
-      `docs/PLAYTEST.md`, agent definitions
+- [x] Pages workflow (deploys on push to `main`) and a checks workflow on every push
+- [x] Asset pipeline: glTF loader with stand-ins, audio loader, Blender tooling via the Blender skill
+- [x] Sable look v0: flat two-tone ink material, depth + normal ink lines, paper grain
+- [x] Feel lab room from the kit, player walking and dodging (floating stick, flick)
+- [x] `CLAUDE.md`, `docs/DESIGN.md`, `docs/ART.md`, `docs/DECISIONS.md`, `docs/PLAYTEST.md`, agent definitions
+- [x] Blender models (room kit, player, weapons, six monsters, boss) and CC0 audio (26 sound ids, 5 music tracks)
 
 **Exit:** gate green; the app installs to the home screen from the Pages URL, runs offline, and
-shows an empty room at a steady 60 fps on the test phone.
+shows an empty room at a steady 60 fps on the test phone. *Gate green; the phone checks are the
+owner's (docs/PLAYTEST.md, M0).*
 
-### M1 — Feel lab `[ ]`
+### M1 — Feel lab `[x]`
 
-- [ ] Controller: floating stick on the lower two-thirds, flick-dodge with i-frames (1.5 s cooldown)
-- [ ] Fixed 55° portrait camera; shake and hit-stop
-- [ ] Feel profiles and resolver; `?debug` panel exposing every feel constant
-- [ ] Frames: Longbow (fires while still), Twin daggers (strikes while moving), Warhammer (0.8 s
-      charge, slam at the densest cluster, 15% slower movement)
-- [ ] One tall room, training dummies, two basic enemies with telegraphs
-- [ ] Sable look v1; player and the three weapon models; first impact sounds
-- [ ] iOS haptic workaround spike (keep or drop)
+- [x] Controller: floating stick on the lower two-thirds, flick-dodge with i-frames (1.5 s cooldown)
+- [x] Fixed 55° portrait camera; shake and hit-stop (the sim freezes the world, dodges are held)
+- [x] Feel profiles and resolver (combine rules + the feel rule as tests); `?debug` panel exposing every feel constant
+- [x] Frames: Longbow (fires while still), Twin daggers (strikes while moving), Warhammer (0.8 s
+      charge, slam at the densest cluster, 15% slower movement, staggers wind-ups)
+- [x] One tall room, training dummies, two basic enemies with telegraphs (Gloop lunger, Stringer spitter), endless waves
+- [x] Sable look v1 on everything; enemies instanced (draw calls flat in enemy count); stand-in models until Blender lands
+- [x] iOS haptic workaround spike (iOS 18 switch-input tick; `?nohaptics` to disable) — to confirm on the phone
+- [x] First impact sounds (CC0, five families)
 
 **Gate — the 10-second test:** a tester tells all three frames apart within ten seconds, without UI.
+Procedure in `docs/PLAYTEST.md` (M1), with `?blind` to hide the frame's name.
 
-### M2 — Trophy pipeline `[ ]`
+### M2 — Trophy pipeline `[x]`
 
-- [ ] Combat event bus and the behaviour component library
-- [ ] Six monsters with their tricks as AI: Gloop, Shellback, Wisp, Boomtoad, Stringer, Sparkeel
-- [ ] 6 × 3 = 18 trophy behaviours, each bending to the frame it is on
-- [ ] Quality tiers (Cracked, Whole, Pristine) and 10 quirks
-- [ ] Conduct reaction (shock + goo), which the starter roster already supports
-- [ ] Recursion guards; 300-projectile cap that merges extras; pooled, instanced effects
-- [ ] Readability rules; feel-rule and telegraph-colour content tests; combo fuzzer
-- [ ] Loadout sandbox (pick any frame and trophies) for the playtest; monster models; sound families
+- [x] Combat event bus (spawn, hit, hurt, dodge start/tick/end, hop, tick) and the behaviour component library
+- [x] Six monsters with their tricks as AI: Gloop (splits into Glooplings), Shellback (charges a
+      telegraphed path that bounces off walls), Wisp (drifts phased-out, fires orbs through walls),
+      Boomtoad (swells and bursts, also when killed), Stringer (spits webs that slow you), Sparkeel
+      (zaps along a line; two string a lightning fence)
+- [x] 6 × 3 = 18 trophy behaviours, each bending to the frame it is on (shot, strike or slam)
+- [x] Quality tiers (Cracked, Whole, Pristine) and 10 quirks
+- [x] Conduct reaction (shock + goo electrifies goo)
+- [x] Recursion guards (split generations, procs never proc); 320-projectile cap that merges extras; pooled, instanced effects
+- [x] Readability: telegraph colour test over effects, trophies, quirks, UI and every model palette; feel-rule test; combo fuzzer
+- [x] Loadout sandbox (BUILD chip: frame, four sockets, quality, quirks, five named builds); Blender monster models; CC0 sound families
+- [x] Models consolidated to one palette material each (a part is one draw call; a room is one)
 
 **Gate — combos read:** swapping a trophy changes how the fight plays, not just how it looks. The
 doc's example builds (Pinball Storm, Juggernaut, Live Wire) are recognisable from their descriptions.
+Procedure in `docs/PLAYTEST.md` (M2).
 
-### M3 — Dungeon loop `[ ]`
+### M3 — Dungeon loop `[x]`
 
-- [ ] Fungal Hollows room kits (hand-made, portrait-tall, authored as data) and the graph generator
-- [ ] Spawn tables; 5 floors of 1–3 rooms; the boss
-- [ ] Drops as events: tier beams, stings, NEW flash, relic slow-motion
-- [ ] One-thumb socket-or-stash card; 6-slot satchel; death and surfacing rules
-- [ ] Campfires: re-socket, fuse duplicates, heal
-- [ ] Surface-or-delve choice; run summary; first-run onboarding
-- [ ] Pacing bots; biome music; room kit and boss models
+- [x] Fungal Hollows room layouts (10 fight rooms, a campfire room, the Queen's chamber; portrait, authored as data) and the floor generator
+- [x] Spawn tables (monsters introduced floor by floor, waves of 3–6 emerging from the floor); 5 floors of 1–3 rooms; the Spore Queen
+- [x] Drops as events: tier beams, stings, NEW on first sight, a pity timer
+- [x] One-thumb drop card (socket into any of four, stash, leave); 6-slot satchel; death and surfacing rules
+- [x] Campfires before floors 3 and 6: rest (heal once), fuse duplicates, swap satchel and sockets
+- [x] Surface-or-delve choice after the Queen; run summary; first-run hints; title screen with a weapon choice
+- [x] Run bot and pacing report (a full stratum in 8–11 minutes); biome, campfire and boss music
 
-**Gate — a full run is fun:** testers finish a run and start another unprompted.
+**Gate — a full run is fun:** testers finish a run and start another unprompted. Procedure in
+`docs/PLAYTEST.md` (M3).
 
-### M4 — Camp and variance `[ ]`
+### M4 — Camp and variance `[x]`
 
-- [ ] Camp scene with stations unlocking by depth (Forge, then Codex, then the Rift Gate as a locked teaser)
-- [ ] Trophy wall (sort by monster, slot, quirk); bestiary codex with silhouettes
-- [ ] Forge: fuse to raise quality, transfer a quirk, reroll a quirk
-- [ ] Loadout presets and share codes
-- [ ] Mutations: delving past the boss returns deeper Fungal Hollows floors with two-trick monsters
-      and violet-beam mutated trophies
-- [ ] Relic slot and 2 relics
-- [ ] Socket onboarding (start with one weapon socket and boots; armor and the second weapon socket
-      unlock over the first strata)
-- [ ] Saves: IndexedDB, versioned migrations, export / import code
+- [x] Camp screen with stations unlocking by depth (Forge after floor 3, Codex after a first run, the Rift Gate as a sealed teaser after the Queen); camp scene models in progress
+- [x] Trophy wall (sorted by monster and quality); bestiary codex with silhouettes until found
+- [x] Forge: fuse to raise quality, move a quirk, reroll a quirk
+- [x] Loadout presets and share codes (copy in camp, paste in the feel lab's sandbox)
+- [x] Mutations: from stratum 2, monsters carry a second trick (phasing, shells, webs, shock pulses,
+      splitting, bursting) and drop violet two-trick trophies
+- [x] Relic slot and 2 relics (Queen's Crown, Glass Idol), dropped by the Queen
+- [x] Socket onboarding (one weapon socket and boots at first; armor at floor 3; the second weapon socket after the Queen)
+- [x] Saves: IndexedDB with localStorage and memory fallbacks, repair-on-load migration, export / import code
 
-**Gate — the chase works:** testers replay to hunt a specific trophy or quirk.
+**Gate — the chase works:** testers replay to hunt a specific trophy or quirk. Procedure in
+`docs/PLAYTEST.md` (M4).
 
 ### M5 — Polish and v1.0 `[ ]`
 
-- [ ] Settings: shake and flash sliders, volumes, quality, handedness
-- [ ] Real-device performance pass and adaptive quality; audio mix pass
-- [ ] Balance pass from bots and playtest notes; onboarding fixes
-- [ ] Icon, splash, install hint; offline and update flow verified on device
-- [ ] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone
-- [ ] Tag `v1.0`
+- [x] Settings: shake and flash sliders, volumes, quality, handedness (pause sheet, auto-pause when hidden)
+- [ ] Real-device performance pass (owner, on the phone); adaptive quality done (steps the render scale
+      down after sustained long frames); audio mix pass done (every file levelled, `src/audio/mix.ts`)
+- [x] Balance pass from bots (`npm run balance`, DECISIONS 39); playtest notes still to come
+- [x] Icon, launch screens, install hint; offline and update flow verified in CI (`e2e:pwa`), on device by the owner
+- [x] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone (`tests/sim/content.test.ts`)
+- [x] Camp scene: the five stations as Blender models in a home camp behind the camp screen, each
+      appearing as it opens; your best twelve trophies hang on the wall; campfires have flames
+- [ ] Tripo Studio models for the characters (player, six monsters, the Spore Queen): converter
+      `tools/blender/tripo/` in progress; generation waits for the Tripo connector (DECISIONS 45)
+- [ ] Tag `v1.0` (after the owner signs off the four gates)
 
 **Exit:** all four gates signed off by the owner on the phone; gate green; nothing on the playtest
 list marked blocking.

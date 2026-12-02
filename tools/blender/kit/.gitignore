@@ -1,0 +1,4 @@
+# Intermediate output: check sheets, overview cells, per-piece manifest entries, fast previews.
+# The deliverables (assets/models/*.glb, manifest.kit.json, overview.png, sample_room.png) live elsewhere.
+build/
+__pycache__/
