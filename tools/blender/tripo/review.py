@@ -72,10 +72,10 @@ def place(tops, meshes, x):
     return hi.x - lo.x
 
 
-def label(text, at, labels):
+def label(text, at, labels, size):
     cu = bpy.data.curves.new("lbl", "FONT")
     cu.body = text
-    cu.size = 0.07
+    cu.size = size
     cu.align_x = "CENTER"
     ob = bpy.data.objects.new("lbl_" + text, cu)
     labels.objects.link(ob)
@@ -143,7 +143,10 @@ def main():
     labels = bpy.data.collections.new("labels")
     scene.collection.children.link(labels)
     size = Vector(pj["overall_cm"]) * 0.01
-    gap = max(size.x, size.y) * 0.35
+    reach = max(size.x, size.y)                 # a panel's room: the model may be turned for the rear row
+    gap = reach * 0.25
+    lsize = min(max(0.055 * max(reach, size.z), 0.05), 0.22)
+    label_y = -0.55 * reach - 1.2 * lsize
     x = 0.0
     meshes_all = []
     legend = []
@@ -159,10 +162,10 @@ def main():
                 o.data.materials.append(m)
             legend = order
         lo, hi = bk.bounds(meshes)
-        w = max(hi.x - lo.x, size.x)
+        w = max(hi.x - lo.x, hi.y - lo.y, reach)
         place(tops, meshes, x + w / 2)
         turn.append((tops, x + w / 2))
-        label(title, (x + w / 2, lo.y - 0.12 * max(size.z, 0.6), 0.002), labels)
+        label(title, (x + w / 2, label_y, 0.002), labels, lsize)
         meshes_all += meshes
         x += w + gap
     floor = hd.box("floor", (x * 3, x * 3, 0.01), (x / 2, 0, -0.011),
@@ -176,8 +179,6 @@ def main():
     height = int(a.width * 0.42)
     bk.setup_render("CYCLES", (a.width, height), quality="preview", look="Standard")
     ink(scene, labels, a.width)
-    lo, hi = bk.bounds(meshes_all)
-    lo = lo - Vector((0, 0.25 * max(size.z, 0.6), 0))
     shots = []
     for tag, d, note in (("game", view_dir(55, 0), "game camera: 55 deg down, from the front"),
                          ("rear", view_dir(35, 0), "turned to show the back, 35 deg down")):
@@ -188,6 +189,8 @@ def main():
                     t.matrix_world = (Matrix.Translation((cx, 0, 0)) @ rz @ Matrix.Translation((-cx, 0, 0))
                                       @ t.matrix_world)
             bpy.context.view_layer.update()
+        lo, hi = bk.bounds(meshes_all)
+        lo.y = min(lo.y, label_y - lsize)       # keep the labels in frame
         bk.camera(d, box=(lo, hi), ortho=True, margin=1.04)
         p = os.path.join(tl.BUILD, "review_" + name + "_" + tag + ".png")
         bk._set_png(scene.render)
