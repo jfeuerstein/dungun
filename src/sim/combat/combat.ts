@@ -268,6 +268,8 @@ export class Combat {
       generation,
       bounces: 0,
       partner: -1,
+      spawnT: 0,
+      pattern: 0,
     };
     this.enemies.push(e);
     return e;
@@ -285,15 +287,29 @@ export class Combat {
     return n;
   }
 
-  /** Can be targeted and hit (alive, not phased out). */
+  /** Can be targeted and hit (alive, not phased out, not still emerging). */
   private hittable(e: Enemy): boolean {
-    return e.alive && !e.phased;
+    return e.alive && !e.phased && e.spawnT <= 0;
   }
 
   slowEnemy(e: Enemy, slow: number, time: number): void {
     if (e.dummy) return;
     e.slow = Math.max(e.slow, slow);
     e.slowT = Math.max(e.slowT, time);
+  }
+
+  /** A new room: everything in flight, on the floor or alive goes (the loadout stays). */
+  clearRoom(): void {
+    this.enemies.length = 0;
+    for (const p of this.projectiles) p.alive = false;
+    this.liveProjectiles = 0;
+    for (const t of this.telegraphs) t.alive = false;
+    for (const z of this.zones) z.alive = false;
+    for (const d of this.decoys) d.alive = false;
+    this.fuses.length = 0;
+    this.echoes.length = 0;
+    this.hitStop = 0;
+    this.trails = {};
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -545,7 +561,8 @@ export class Combat {
       const kb = source === 'proc' || source === 'spread' ? fp.knockback * 0.4 : fp.knockback;
       e.kx += dx * kb;
       e.kz += dz * kb;
-      if (kb >= feel.STAGGER_KNOCKBACK && e.state === 'windup' && MONSTERS[e.kind].archetype !== 'bomber') {
+      const arch = MONSTERS[e.kind].archetype;
+      if (kb >= feel.STAGGER_KNOCKBACK && e.state === 'windup' && arch !== 'bomber' && arch !== 'boss') {
         e.state = 'recover';
         e.t = 0.45;
         e.cd = MONSTERS[e.kind].cooldown * 0.5;
@@ -651,7 +668,7 @@ export class Combat {
     this.fuses = this.fuses.filter((f) => f.owner !== -e.id);
   }
 
-  private enemyBurst(h: CombatHost, x: number, z: number, radius: number, damage: number): void {
+  enemyBurst(h: CombatHost, x: number, z: number, radius: number, damage: number): void {
     h.events.push({ type: 'shockwave', x, z, radius, color: 0xff5a26, enemy: true });
     if (this.pointHitsPlayer(h, x, z, radius)) this.hurtPlayer(h, damage, x, z);
     // Other monsters caught in it take a beating too.
@@ -1038,6 +1055,10 @@ export class Combat {
         continue;
       }
       if (e.dummy) continue;
+      if (e.spawnT > 0) {
+        e.spawnT = Math.max(0, e.spawnT - DT);
+        continue;
+      }
       stepEnemy(this, host, e, MONSTERS[e.kind]);
     }
     // Enemies do not stack: push overlapping pairs apart.

@@ -11,6 +11,7 @@ import { emptyLoadout, type Loadout } from './combat/loadout';
 import { DT, feel } from './constants';
 import { makePlayer, stepPlayer, type Player } from './player';
 import { Rng } from './rng';
+import { Run } from './run';
 import { buildRoom, type Room, type RoomDef } from './room';
 import type { InputFrame, SimEvent } from './types';
 
@@ -27,6 +28,8 @@ export interface SimOptions {
   roster?: readonly string[];
   /** Stress test: every wave also scatters EXTRA_PERF_ENEMIES more, and the frame fires much faster. */
   perf?: boolean;
+  /** A real run (src/sim/run.ts): floors, drops, the boss. `room` is ignored. */
+  run?: boolean;
 }
 
 /** Extra enemies per wave in the perf stress test. */
@@ -46,9 +49,14 @@ export class Sim {
   private readonly waves: boolean;
   private readonly roster: readonly string[];
   private readonly perf: boolean;
+  /** The run, when this is one. */
+  readonly run: Run | null;
+  private roomsEntered = 0;
+  private readonly seed: number;
 
   constructor(opts: SimOptions) {
     this.rng = new Rng(opts.seed);
+    this.seed = opts.seed;
     this.room = buildRoom(opts.room, opts.seed);
     this.player = makePlayer(this.room.spawn.x, this.room.spawn.z);
     this.waves = opts.waves === true;
@@ -59,6 +67,28 @@ export class Sim {
     this.player.speedMul = this.combat.loadoutFeel.moveMul;
     for (const prop of this.room.props) if (prop.kind === 'dummy') this.combat.spawnEnemy('dummy', prop.x, prop.z);
     this.waveTimer = this.waves ? 1.0 : Infinity;
+    this.run = opts.run ? new Run(opts.seed) : null;
+    if (this.run) this.run.start(this);
+  }
+
+  /** Move into a new room: the fight is cleared, the loadout stays, you stand at the near door. */
+  enterRoom(def: RoomDef): void {
+    this.roomsEntered++;
+    this.room = buildRoom(def, this.seed + this.roomsEntered * 7919);
+    this.combat.clearRoom();
+    const p = this.player;
+    p.x = p.px = 0;
+    p.z = p.pz = this.room.depth / 2 - 0.6;
+    p.vx = p.vz = p.kx = p.kz = 0;
+    p.facing = p.pfacing = Math.PI;
+    p.dodgeT = 0;
+    for (const prop of this.room.props) if (prop.kind === 'dummy') this.combat.spawnEnemy('dummy', prop.x, prop.z);
+  }
+
+  /** The world holds still: a choice is up (a drop picked up, surface or delve) or the run is over. */
+  get frozen(): boolean {
+    const r = this.run;
+    return r !== null && (r.pending !== null || r.phase === 'over' || r.choiceReady);
   }
 
   setFrame(id: string): void {
@@ -73,6 +103,11 @@ export class Sim {
     this.events.length = 0;
     const c = this.combat;
     const p = this.player;
+    if (this.frozen) {
+      c.holdPositions(p);
+      this.tick++;
+      return;
+    }
     if (c.hitStop > 0) {
       c.hitStop--;
       // Hold a flick made during the freeze until it ends.
@@ -85,7 +120,11 @@ export class Sim {
       this.tick++;
       return;
     }
-    if (p.downT > 0) {
+    if (p.downT > 0 && this.run) {
+      // In a run there is no getting back up: the run ends (Run.step sees it).
+      p.px = p.x;
+      p.pz = p.z;
+    } else if (p.downT > 0) {
       p.px = p.x;
       p.pz = p.z;
       p.pfacing = p.facing;
@@ -104,6 +143,7 @@ export class Sim {
     c.stepEnemies(this);
     c.stepProjectiles(this);
     if (this.waves) this.stepWaves();
+    if (this.run) this.run.step(this);
     this.tick++;
   }
 

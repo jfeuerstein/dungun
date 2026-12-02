@@ -9,9 +9,10 @@
  * - phaser: drifts phased-out through props (untouchable), surfaces, fires an orb that passes walls (Wisp).
  * - bomber: hops in, swells inside a circle telegraph and bursts; also bursts when killed (Boomtoad).
  * - zapper: telegraphs a line and zaps along it; two zappers string a lightning fence (Sparkeel).
+ * - boss: the Spore Queen's attack cycle (spore volleys, sac shots, cap slam, summoning Glooplings).
  */
 
-export type Archetype = 'lunger' | 'spitter' | 'charger' | 'phaser' | 'bomber' | 'zapper' | 'dummy';
+export type Archetype = 'lunger' | 'spitter' | 'charger' | 'phaser' | 'bomber' | 'zapper' | 'boss' | 'dummy';
 
 export interface MonsterDef {
   id: string;
@@ -168,6 +169,23 @@ export const MONSTERS: Record<string, MonsterDef> = {
     keepAway: [4, 6.5],
     damage: 1,
     trophy: 'sparkeel',
+  },
+  sporequeen: {
+    id: 'sporequeen',
+    name: 'Spore Queen',
+    model: 'sporequeen',
+    archetype: 'boss',
+    hp: 900,
+    radius: 1.25,
+    speed: 0.6,
+    windup: 0.9,
+    attackTime: 0.3,
+    recover: 0.9,
+    cooldown: 0.4,
+    attackSpeed: 5.5,
+    reach: 3.6,
+    damage: 1,
+    trophy: null,
   },
   dummy: {
     id: 'dummy',

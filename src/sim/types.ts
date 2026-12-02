@@ -66,6 +66,15 @@ export type SimEvent =
   | { type: 'hurt'; x: number; z: number; hp: number }
   | { type: 'down'; x: number; z: number }
   | { type: 'up'; x: number; z: number }
-  | { type: 'wave'; n: number };
+  | { type: 'wave'; n: number }
+  /** The run: rooms, drops, floors, the end. */
+  | { type: 'roomEnter'; room: string; kind: 'fight' | 'campfire' | 'boss' }
+  | { type: 'doorsSeal' }
+  | { type: 'roomClear' }
+  | { type: 'drop'; x: number; z: number; tier: 'white' | 'gold' | 'violet' | 'red'; trophy: string }
+  | { type: 'pickup'; tier: 'white' | 'gold' | 'violet' | 'red'; trophy: string }
+  | { type: 'floor'; stratum: number; floor: number }
+  | { type: 'bossDown'; x: number; z: number }
+  | { type: 'runOver'; result: 'died' | 'surfaced' }
 
 export type SimEventType = SimEvent['type'];

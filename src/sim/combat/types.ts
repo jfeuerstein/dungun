@@ -126,6 +126,10 @@ export interface Enemy {
   bounces: number;
   /** Paired partner for a Sparkeel fence, or -1. */
   partner: number;
+  /** Still emerging from the floor: untouchable and harmless for this long, s. */
+  spawnT: number;
+  /** Boss: which attack of its cycle comes next. */
+  pattern: number;
 }
 
 export type TelegraphShape = 'line' | 'circle';

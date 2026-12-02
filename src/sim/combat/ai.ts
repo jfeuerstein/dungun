@@ -39,6 +39,10 @@ function bouncePath(room: Room, x: number, z: number, dx: number, dz: number, le
 const _path: number[] = [];
 
 export function stepEnemy(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): void {
+  if (def.archetype === 'boss') {
+    stepBoss(c, h, e, def);
+    return;
+  }
   const room = h.room;
   const p = h.player;
   e.cd = Math.max(0, e.cd - DT);
@@ -304,4 +308,124 @@ export function startFenceBeam(c: Combat, e: Enemy): void {
   const dz = o.z - e.z;
   const d = Math.sqrt(dx * dx + dz * dz) || 1;
   c.addTelegraph(e.id, 'line', e.x, e.z, dx / d, dz / d, d, 0.4, MONSTERS[e.kind].attackTime, true);
+}
+
+// -------------------------------------------------------------------------------------------------
+// The Spore Queen
+
+const BOSS_CYCLE = ['volley', 'sacs', 'slam', 'volley', 'summon'] as const;
+type BossMove = (typeof BOSS_CYCLE)[number];
+
+/** Seeded per-boss jitter from its tick count (no Math.random in the sim). */
+function jitter(e: Enemy, i: number): number {
+  let h = (Math.imul(e.seed + 1, 2654435761) ^ Math.imul(i + 7, 40503) ^ Math.imul(e.pattern + 3, 9973)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+  return ((h >>> 8) % 1000) / 1000 - 0.5;
+}
+
+/**
+ * The cycle: a spore volley (circles on and around you that burst and leave slowing spores), sac shots
+ * (a ring of orbs), a cap slam (a big circle around her; she does it only when you are close, else
+ * another volley), and summoning Glooplings (while fewer than four are about). Below half health she
+ * winds up faster and the volleys grow.
+ */
+function stepBoss(c: Combat, h: CombatHost, e: Enemy, def: MonsterDef): void {
+  const p = h.player;
+  const enraged = e.hp < e.maxHp * 0.5;
+  const pace = enraged ? 0.75 : 1;
+  const dx = p.x - e.x;
+  const dz = p.z - e.z;
+  const dist = Math.sqrt(dx * dx + dz * dz) || 1e-6;
+  e.facing = wrapAngle(e.facing + wrapAngle(datan2(dx, dz) - e.facing) * Math.min(1, DT * 2));
+  e.cd = Math.max(0, e.cd - DT);
+  const playerUp = p.downT <= 0 && p.hp > 0;
+  const move = BOSS_CYCLE[e.pattern % BOSS_CYCLE.length] as BossMove;
+
+  switch (e.state) {
+    case 'idle':
+    case 'move': {
+      // Drift slowly to keep the middle of the room.
+      const tz = Math.min(h.room.depth / 2 - 6, Math.max(-h.room.depth / 2 + 3, p.z - 5));
+      const tx = p.x * 0.3;
+      const mx = tx - e.x;
+      const mz = tz - e.z;
+      const ml = Math.sqrt(mx * mx + mz * mz);
+      if (ml > 0.3) {
+        e.x += (mx / ml) * def.speed * DT;
+        e.z += (mz / ml) * def.speed * DT;
+      }
+      if (e.cd > 0 || !playerUp) break;
+      e.state = 'windup';
+      let m = move;
+      if (m === 'slam' && dist > def.reach + 1.5) m = 'volley';
+      if (m === 'summon' && c.enemies.filter((o) => o.alive && o.kind === 'gloopling').length >= 4) m = 'sacs';
+      e.ax = m === 'volley' ? 0 : m === 'sacs' ? 1 : m === 'slam' ? 2 : 3;
+      const wind = (m === 'slam' ? 1.2 : m === 'summon' ? 0.7 : m === 'sacs' ? 0.6 : def.windup) * pace;
+      e.t = wind;
+      if (m === 'volley') {
+        const n = enraged ? 5 : 3;
+        for (let i = 0; i < n; i++) {
+          const ox = i === 0 ? 0 : jitter(e, i) * 5;
+          const oz = i === 0 ? 0 : jitter(e, i + 11) * 5;
+          const x = Math.max(-h.room.width / 2 + 1, Math.min(h.room.width / 2 - 1, p.x + ox));
+          const z = Math.max(-h.room.depth / 2 + 1, Math.min(h.room.depth / 2 - 1, p.z + oz));
+          c.addTelegraph(e.id, 'circle', x, z, 0, 0, 1.5, 1.5, wind);
+        }
+      } else if (m === 'sacs') {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * 6.283185307179586 + e.pattern * 0.3;
+          c.addTelegraph(e.id, 'line', e.x, e.z, dsin(a), dsin(a + 1.5707963267948966), 3.2, 0.3, wind);
+        }
+      } else if (m === 'slam') {
+        c.addTelegraph(e.id, 'circle', e.x, e.z, 0, 0, def.reach, def.reach, wind);
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * 6.283185307179586 + jitter(e, i) * 2;
+          c.addTelegraph(e.id, 'circle', e.x + dsin(a) * 2.4, e.z + dsin(a + 1.5707963267948966) * 2.4, 0, 0, 0.6, 0.6, wind);
+        }
+      }
+      h.events.push({ type: 'telegraph', enemy: e.id, kind: e.kind });
+      break;
+    }
+    case 'windup':
+      e.t -= DT;
+      if (e.t > 0) break;
+      // Act on the telegraphs she showed, then clear them.
+      for (const t of c.telegraphs) {
+        if (!t.alive || t.owner !== e.id) continue;
+        if (e.ax === 0) {
+          c.enemyBurst(h, t.x, t.z, t.length, def.damage);
+          c.addZone('enemyWeb', t.x, t.z, t.x, t.z, t.length * 2, 2.5, 0.35, 0);
+        } else if (e.ax === 1) {
+          c.spawnEnemyShot(PROJ_LOOK.orb, e.x + t.dx * e.radius, e.z + t.dz * e.radius, t.dx, t.dz, def.attackSpeed, 0.3, def.damage, 14);
+        } else if (e.ax === 2) {
+          c.enemyBurst(h, t.x, t.z, t.length, def.damage);
+        } else {
+          const g = c.spawnEnemy('gloopling', t.x, t.z, 1);
+          g.spawnT = 0.4;
+          g.cd = 1;
+        }
+      }
+      c.clearTelegraphs(e.id);
+      h.events.push({ type: 'enemyAttack', enemy: e.id, kind: e.kind, x: e.x, z: e.z });
+      e.state = 'recover';
+      e.t = def.recover * pace;
+      e.pattern++;
+      break;
+    case 'recover':
+      e.t -= DT;
+      if (e.t <= 0) {
+        e.state = 'move';
+        e.cd = def.cooldown * pace;
+      }
+      break;
+    default:
+      break;
+  }
+  const decay = 1 / (1 + feel.KNOCK_DECAY * DT);
+  e.kx *= decay * 0.5;
+  e.kz *= decay * 0.5;
+  collideCircle(h.room, e.x + e.kx * DT, e.z + e.kz * DT, e.radius, _pos);
+  e.x = _pos.x;
+  e.z = _pos.z;
 }
