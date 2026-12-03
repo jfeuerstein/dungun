@@ -15,6 +15,10 @@
 //      is cleared (CDP) and the page reloaded once more: it must still boot to ready on the new
 //      build. Without `cache: 'reload'` on the precache requests (scripts/make-sw.mjs) the new cache
 //      would hold the old index.html, which names an entry script the new build no longer has.
+//   6. Home-screen layout: as an iOS home-screen app (`navigator.standalone`) whose page is laid out
+//      a 62 px status bar shorter than the screen (as some iOS versions do), the canvas and overlay
+//      still reach the bottom (100vh) and the HUD sits below the status bar; in a browser tab neither
+//      changes.
 //   npm run e2e:pwa
 import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -146,6 +150,13 @@ async function main() {
     await page.goto(server.url + QUERY);
     await waitForReady(page);
 
+    // A browser tab: no home-screen layout changes.
+    const tab = await page.evaluate(() => ({
+      cls: document.documentElement.classList.contains('hd-standalone'),
+      top: document.querySelector('.hd-safe')?.getBoundingClientRect().top ?? -1,
+    }));
+    check('in a browser tab the home-screen layout is off', !tab.cls && tab.top === 0, `class ${tab.cls}, HUD top ${tab.top}`);
+
     // 1. Manifest and icons.
     const href = await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.href ?? '');
     check('the manifest is linked', href.endsWith('manifest.webmanifest'), href);
@@ -241,6 +252,34 @@ async function main() {
     );
     if (problems.length) check('no page errors', false, problems.join('; '));
     await context.close();
+
+    // 6. Home-screen layout, with iOS's short layout viewport faked.
+    const STATUS_BAR = 62;
+    const home = await newPhoneContext(browser);
+    await home.addInitScript((bar) => {
+      Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => screen.height - bar });
+    }, STATUS_BAR);
+    const hp = await home.newPage();
+    hp.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    await hp.goto(server.url + '/?e2e&mute');
+    await waitForReady(hp, 60_000);
+    const lay = await hp.evaluate(() => {
+      const box = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? { top: -1, bottom: -1 };
+      return {
+        cls: document.documentElement.classList.contains('hd-standalone'),
+        screen: screen.height,
+        game: box('#game').bottom,
+        ui: box('#ui').bottom,
+        safe: box('.hd-safe').top,
+      };
+    });
+    check('as a home-screen app the layout fix is on', lay.cls);
+    check('the canvas and overlay reach the bottom of the screen', lay.game === lay.screen && lay.ui === lay.screen, `canvas ${lay.game}, overlay ${lay.ui}, screen ${lay.screen}`);
+    check('the HUD sits below the status bar', lay.safe === STATUS_BAR, `HUD top ${lay.safe}`);
+    await canvasNotBlank(hp, 'as a home-screen app the game renders a non-blank canvas');
+    if (problems.length) check('no page errors', false, problems.join('; '));
+    await home.close();
   } finally {
     await browser.close();
     await server.close();

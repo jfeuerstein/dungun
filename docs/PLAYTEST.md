@@ -28,7 +28,8 @@ values. Automated tests prove the mechanics work; they cannot say whether they f
 6. **The camera.** Is the whole room width always visible, and is the player big enough to read? →
    `CAM_VIEW_WIDTH`, `CAM_FOV_DEG`, `CAM_PITCH_DEG`, `CAM_LEAD`, `CAM_FOLLOW_RATE`.
 7. **Safe areas.** Nothing hidden under the notch / Dynamic Island or the home bar? Landscape shows the
-   "turn your phone upright" card?
+   "turn your phone upright" card? Opened from the home screen: the game reaches the bottom edge (no
+   solid band) and the hearts and pause chip sit below the status bar (DECISIONS 47)?
 
 ## M1 — Feel lab
 

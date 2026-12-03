@@ -41,6 +41,8 @@ DEFAULTS = {
     "mesh": {
         "merge_dist_rel": 1e-5,         # weld vertices closer than this fraction of the model size
         "min_dense_tris": 20000,        # subdivide coarse inputs (Smart Mesh) up to this before sampling
+        "fuse_voxel_rel": 0.006,        # --fuse: voxel size of the remesh, as a fraction of the model size
+        "fuse_open_rel": 0.002,         # --fuse auto: fuse when more than this share of edges is open
         "tri_target": 0.9,              # fraction of parts.json max_tris to aim for
         "min_part_tris": 24,
         "part_tri_weights": {},         # {"leg_L0": 1.5}: more (or fewer) triangles for a part

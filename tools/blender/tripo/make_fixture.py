@@ -286,7 +286,7 @@ def main():
         bpy.data.objects.remove(dense)
         out = os.path.join(a.out, name + "_segmented.glb")
         export(objs, out, textured=False)
-        raw = tl.load_json(os.path.join(tl.SPECS, name + ".json"))
+        raw = tl.load_json(os.path.join(tl.SPECS, "fixtures", name + ".json"))
         raw["parts"]["mesh_names"] = mapping
         raw["tripo"]["notes"] = ("test fixture: untextured segmented copy of the scripted model "
                                  "(make_fixture.py --segmented); colours from %s.glb" % name)

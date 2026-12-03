@@ -1,0 +1,101 @@
+{
+  "character": "sporequeen",
+  "parts_json": "tools/blender/characters/sporequeen/parts.json",
+  "tripo": {
+    "task_id": null,
+    "prompt": null,
+    "request": null,
+    "source_glb": null,
+    "notes": "Fixture spec: the scripted layout, used by test_convert.sh on make_fixture.py inputs. specs/sporequeen.json is the one for the real Tripo model.",
+    "suggested_prompt": "a fungal matriarch: a wide scalloped mushroom cap with ridged gills underneath and a pleated gill ruff at the neck, a gold spiked crown and four glowing spore sacs on top (what the 55 degree camera sees), long clawed arms that reach out past the cap's rim, and roots spreading over the floor beyond it; glowing eyes under the cap. stylised low-poly game character, chunky readable silhouette, flat matte colours with no texture detail, standing in a neutral pose, facing the camera, plain background"
+  },
+  "orient": {"yaw_deg": 0, "auto_yaw": false, "auto_yaw_margin": 0.02},
+  "scale": {"mode": "height", "size_tol": 0.15},
+  "ref_box_cm": {"lo": [-128.7, -128.7, 0], "hi": [128.7, 128.7, 300]},
+  "mesh": {
+    "merge_dist_rel": 1e-05,
+    "min_dense_tris": 20000,
+    "tri_target": 0.9,
+    "min_part_tris": 24,
+    "part_tri_weights": {},
+    "area_exponent": 0.8,
+    "boundary_weight": 1.0,
+    "rim_weight": 1.0
+  },
+  "colour": {
+    "lightness_weight": 0.75,
+    "weights": {},
+    "anchors": {},
+    "samples_per_face": 4,
+    "dense_majority_passes": 2,
+    "majority_passes": 1,
+    "default_role": "pal_cap",
+    "enforce_part_roles": true,
+    "min_role_faces": 2
+  },
+  "parts": {
+    "default": "stem",
+    "reach": 0.06,
+    "island_keep": 0.25,
+    "mesh_names": {},
+    "regions": [
+      {
+        "part": "crown",
+        "box": [[-0.165, -0.167, 0.863], [0.165, 0.162, 1.03]],
+        "roles": ["pal_trim"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "sac_0",
+        "box": [[0.067, -0.281, 0.825], [0.285, -0.071, 1.025]],
+        "roles": ["pal_spore", "pal_glow"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "sac_1",
+        "box": [[-0.285, -0.281, 0.825], [-0.067, -0.071, 1.025]],
+        "roles": ["pal_spore", "pal_glow"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "sac_2",
+        "box": [[-0.285, 0.071, 0.825], [-0.067, 0.281, 1.025]],
+        "roles": ["pal_spore", "pal_glow"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "sac_3",
+        "box": [[0.067, 0.071, 0.825], [0.285, 0.281, 1.025]],
+        "roles": ["pal_spore", "pal_glow"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "cap",
+        "box": [[-0.488, -0.5, 0.637], [0.488, 0.467, 0.95]],
+        "roles": ["pal_cap", "pal_gill"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "stem",
+        "box": [[-0.14, -0.14, 0.0], [0.14, 0.14, 0.72]],
+        "roles": ["pal_stem", "pal_gill", "pal_glow"],
+        "note": "core box from the plan"
+      },
+      {
+        "part": "arm_L",
+        "match": "island",
+        "box": [[0.025, -0.315, 0.263], [0.529, 0.064, 0.67]],
+        "roles": ["pal_stem", "pal_cap"],
+        "note": "parts.json box + 9.0 cm"
+      },
+      {
+        "part": "arm_R",
+        "match": "island",
+        "box": [[-0.529, -0.315, 0.263], [-0.025, 0.064, 0.67]],
+        "roles": ["pal_stem", "pal_cap"],
+        "note": "parts.json box + 9.0 cm"
+      }
+    ]
+  },
+  "plan_note": "crown, sacs and cap by colour and place; the trunk box (between the arm joints) frees the arms as islands; roots and ruff stay with the stem"
+}

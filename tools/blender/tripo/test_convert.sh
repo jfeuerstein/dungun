@@ -80,7 +80,7 @@ convert_and_check() {   # <tag> <character> <input> <fixture.json> [convert args
   local out="$OUT/$tag"
   mkdir -p "$out"
   echo "== $tag"
-  step "$out/convert.log" "$HERE/convert.py" -- "$input" "$c" --yaw auto --out "$out" "$@" || return 1
+  step "$out/convert.log" "$HERE/convert.py" -- "$input" "$c" --yaw auto --out "$out" --spec "$HERE/specs/fixtures/$c.json" "$@" || return 1
   check_yaw "$out/convert_report.json" "$fj" || return 1
   step "$out/compare.log" "$HERE/compare.py" -- "$c" "$out/$c.glb" --json "$out/compare.json" || {
     grep -E "^\[compare\]" "$out/compare.log" || true; return 1; }

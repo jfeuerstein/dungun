@@ -226,9 +226,10 @@ Procedure in `docs/PLAYTEST.md` (M2).
 - [x] `docs/CONTENT.md`, proved by adding a throwaway monster from the guide alone (`tests/sim/content.test.ts`)
 - [x] Camp scene: the five stations as Blender models in a home camp behind the camp screen, each
       appearing as it opens; your best twelve trophies hang on the wall; campfires have flames
-- [ ] Tripo Studio models for the characters (player, six monsters, the Spore Queen): the converter
-      `tools/blender/tripo/` is built and passes its test on Tripo-like fixtures of all eight; generation
-      waits for the Tripo connector and the owner's go-ahead on credits (DECISIONS 45)
+- [x] Tripo Studio trial for the characters (player, six monsters, the Spore Queen): the converter
+      `tools/blender/tripo/` is built and passes its test on Tripo-like fixtures of all eight; five
+      generations (text and image-guided) were not an upgrade at the budget, so the scripted models stay
+      (DECISIONS 45, 46)
 - [ ] Tag `v1.0` (after the owner signs off the four gates)
 
 **Exit:** all four gates signed off by the owner on the phone; gate green; nothing on the playtest

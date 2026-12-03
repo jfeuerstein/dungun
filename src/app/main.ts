@@ -42,6 +42,7 @@ import { RunBot } from './runBot';
 import { createSaveStore } from './save';
 import { FrameWatch, loadSettings, lowerScale, storeSettings, type Settings } from './settings';
 import { installHook, type HdPerfStats, type HdTestState } from './testHook';
+import { applyViewportFix } from './viewport';
 import { createWorld, type World } from './world';
 
 /** At most this many sim steps per rendered frame (a long stall does not fast-forward the game). */
@@ -84,6 +85,7 @@ const writeStore = (k: string, v: string): void => {
 async function boot(): Promise<void> {
   const params = parseParams(location.search);
   injectStyles();
+  applyViewportFix();
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const uiRoot = document.getElementById('ui') as HTMLElement;
   uiRoot.classList.add('hd-root');
@@ -449,6 +451,7 @@ async function boot(): Promise<void> {
 
   const coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
   const onResize = (): void => {
+    applyViewportFix();
     view.resize();
     gestures.setViewport(view.width, view.height);
     const sideways = rotateShown(view.width, view.height, coarse);
@@ -457,6 +460,7 @@ async function boot(): Promise<void> {
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
   onResize();
   document.addEventListener('visibilitychange', () => {
     const hidden = document.visibilityState !== 'visible';

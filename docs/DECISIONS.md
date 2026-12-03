@@ -157,3 +157,26 @@ last. Entries are tagged with the milestone they were made in.
     `tools/blender/tripo/`, which keeps the flat palette look and the named, jointed parts the code
     animates, so a Tripo model is a drop-in replacement. Tripo spends the owner's credits (no free
     retries), so a batch's cost is stated before it runs.
+46. *[M5, owner]* **Tripo trial: the scripted characters stay.** Five Smart Mesh generations (Nexus v1,
+    about 35 credits each by Tripo's reference rates): text-to-model for the player (twice), the gloop
+    and the shellback, then, on the owner's choice, image-to-model from a render of the scripted player.
+    The text prompts missed the layouts (the gloop was no splitting blob; the player's hood hid the mask
+    from the game camera and its legs were stubs). The image-guided player matched the front closely, but
+    from one front view Tripo invented the back: a backpack radio with a hose and a red lamp (the
+    reserved telegraph colour) where the cape should be. Converted to the budget and the flat palette,
+    none read better than the scripted models from the game camera, so, by the owner's rule for the
+    pilot, nothing was installed and the other characters were not generated. The converter gained a
+    fuse step for Smart Mesh output (many open, overlapping shells) and stays ready; a multiview request
+    (front, side and back renders of the scripted model) would stop Tripo inventing the back if a later
+    character needs it.
+47. *[M5]* **iOS home-screen layout.** The owner saw, installed to the home screen, a solid band at the
+    bottom and the top of the screen cut off. Some iOS versions lay a home-screen page out a status
+    bar's height shorter than the screen (`100%`, `innerHeight` and `100dvh` stop short; `100vh` does
+    not) and can report a top safe-area inset of 0 (WebKit bugs 237961, 254868, 301994, open). In
+    standalone mode the page, canvas and overlay are now at least `100vh` tall, and on iOS the top
+    inset is at least the measured shortfall (`src/app/viewport.ts`). Where iOS gets it right the
+    shortfall is 0 and nothing changes. Headless Chromium cannot lay a page out short, so `e2e:pwa`
+    fakes the short viewport and checks the HUD and the layers; the band itself is checked on the
+    phone (PLAYTEST 7).
+48. *[owner]* **A PR per feature change.** Every feature change is opened as a PR to `main` and merged
+    once the gate and CI are green, so the deployed game (Pages builds from `main`) always has it.

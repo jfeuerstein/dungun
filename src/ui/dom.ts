@@ -20,9 +20,10 @@ export const UI = {
 };
 
 const CSS = `
+:root { --hd-sat: max(env(safe-area-inset-top, 0px), var(--hd-sat-min, 0px)); }
 .hd-root { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif; color: ${UI.bone}; }
 .hd-root * { box-sizing: border-box; }
-.hd-safe { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.hd-safe { position: absolute; inset: var(--hd-sat) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .hd-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 6px; }
 .hd-hearts { display: flex; gap: 4px; margin-right: auto; }
 .hd-root.left .hd-hud { flex-direction: row-reverse; }
@@ -74,7 +75,7 @@ const CSS = `
 .hd-banner.on { opacity: 1; }
 .hd-banner-title { font-size: 26px; font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 3px 0 ${UI.ink}, 0 0 18px rgba(22,20,28,0.9); }
 .hd-banner-sub { font-size: 14px; color: ${UI.bone2}; text-shadow: 0 2px 0 ${UI.ink}; margin-top: 4px; }
-.hd-bossbar { position: absolute; left: 14px; right: 14px; top: calc(52px + env(safe-area-inset-top)); display: none; }
+.hd-bossbar { position: absolute; left: 14px; right: 14px; top: calc(52px + var(--hd-sat)); display: none; }
 .hd-bossbar.on { display: block; }
 .hd-bossname { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-align: center; text-shadow: 0 2px 0 ${UI.ink}; margin-bottom: 3px; }
 .hd-bosstrack { height: 10px; background: ${UI.ink}; border: 2px solid ${UI.bone2}; border-radius: 6px; overflow: hidden; }
@@ -87,7 +88,7 @@ const CSS = `
 .hd-fade.on { opacity: 1; transition: none; }
 .hd-hintline { position: absolute; left: 16px; right: 16px; bottom: calc(14% + env(safe-area-inset-bottom)); text-align: center; font-size: 15px; font-weight: 800; color: ${UI.bone}; text-shadow: 0 2px 0 ${UI.ink}, 0 0 12px rgba(22,20,28,0.9); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
 .hd-hintline.on { opacity: 1; }
-.hd-camp { justify-content: flex-start; padding: calc(14px + env(safe-area-inset-top)) 0 0; gap: 6px; background: linear-gradient(to bottom, rgba(22,20,28,0.7), rgba(22,20,28,0) 16%, rgba(22,20,28,0) 100%); }
+.hd-camp { justify-content: flex-start; padding: calc(14px + var(--hd-sat)) 0 0; gap: 6px; background: linear-gradient(to bottom, rgba(22,20,28,0.7), rgba(22,20,28,0) 16%, rgba(22,20,28,0) 100%); }
 .hd-camphead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 14px; text-shadow: 0 2px 0 ${UI.ink}, 0 0 10px ${UI.ink}; }
 .hd-camphead .hd-sub { font-size: 13px; max-width: 340px; }
 .hd-camppanel { margin-top: auto; width: 100%; max-width: 520px; max-height: 63%; display: flex; flex-direction: column; gap: 4px; background: rgba(22,20,28,0.95); border-top: 3px solid ${UI.bone2}; border-radius: 18px 18px 0 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }

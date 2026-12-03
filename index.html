@@ -56,6 +56,14 @@
         pointer-events: none;
         z-index: 1;
       }
+      /* Installed on iOS, the page can come up a status bar shorter than the screen, leaving a bare
+         band at the bottom; 100vh still reaches it (src/app/viewport.ts). */
+      html.hd-standalone,
+      html.hd-standalone body,
+      html.hd-standalone #game,
+      html.hd-standalone #ui {
+        height: max(100%, 100vh);
+      }
     </style>
   </head>
   <body>

@@ -63,8 +63,9 @@ tuning list: `docs/PLAYTEST.md`.
 - **Allocation.** No per-tick or per-frame allocation in sim or render hot paths; use pools and scratch objects.
 - **Tests assert behaviour** (what the player would observe), not implementation. Never weaken a test
   to make it pass; fix the code or flag it.
-- **Commits** are small and say why. Each milestone ends with a green `npm run gate`, a PR to `main`
-  and a tag `mN`.
+- **Commits** are small and say why. Every feature change goes to `main` through its own PR, opened
+  and merged as soon as `npm run gate` and CI are green (the owner's standing instruction; `main`
+  deploys to Pages). Each milestone also gets a tag `mN`.
 - **Docs stay current.** `docs/PLAN.md` is updated in the same commit that changes status. Anything
   cut or decided without the owner goes in `docs/DECISIONS.md`.
 

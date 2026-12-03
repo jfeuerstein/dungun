@@ -43,14 +43,17 @@ it (DECISIONS 45).
 Use text-to-model with the spec's `tripo.suggested_prompt` (written from the character's `parts.json`
 "read" line), or image-to-model / multiview-to-model from a front view (or a front, side and back
 turnaround) of the scripted model or concept art. Image input holds the silhouette far better than
-text. What to ask for:
+text, but a single front view leaves the back to Tripo's imagination: the player pilot from a front
+render came back with a backpack radio, hose and red lamp where the cape is (DECISIONS 46). Give it the
+back with multiview-to-model (front, side and back renders). What to ask for:
 
 - **Low poly.** The budgets are 1,200 triangles for a monster, 1,800 for the player and 4,000 for the
-  boss. Prefer the low-poly family: the P series (`model: P1-20260311`, `face_limit` 50–20,000; or
-  `P2-20260801`), or `smart_low_poly: true` on the H series (triangles 500–20,000). A `face_limit` of
-  about 3–6 times the budget leaves the converter room to choose which detail survives; it subdivides
-  coarse inputs before reading colours, so a few thousand faces is fine. A quad remesh (`quad: true`)
-  also works but comes back as FBX; convert it to GLB (step 2).
+  boss. Prefer the Smart Mesh family (`family: smart_mesh`): `model_version: Nexus-v1.0-20260214`
+  (triangles only, `face_limit` 500–20,000; about 35 credits) or `Nexus-v2.0-20260801` (quads by
+  default, `symmetry` available; about 100 credits). A `face_limit` of about 4–5 times the budget leaves
+  the converter room to choose which detail survives; it subdivides coarse inputs before reading
+  colours, so a few thousand faces is fine. The HD family (`family: hd`, e.g. `v3.5-20261108`) starts at
+  20,000 triangles; it also converts, but costs reduction time for detail the budget throws away.
 - **Texture on.** The converter reads the base-colour texture (`texture: true`; `pbr` may stay on, only
   the base colour is used; `texture_quality: standard` is enough). Ask for flat, matte, evenly lit
   colours; `delight: true` removes baked light from an image input. The fewer gradients, the cleaner the
@@ -62,17 +65,19 @@ text. What to ask for:
   Tripo only allows it with `texture: false`, so run the textured generation too and pass that GLB to
   the converter with `--colour-from` (step 3).
 
-### 2. Export and download
+### 2. Download
 
-Export with `tripo_export_model` (the convert-model task): `format: GLTF` (a `.glb`), `texture_format:
-JPEG` or `PNG`, `texture_size: 1024` or `2048` (more is wasted), and leave `export_orientation`,
-`pivot_to_center_bottom` and `scale_factor` at their defaults: the converter orients, places and scales
-from the spec. Compression (`compress: geometry`, meshopt) is fine: the converter decodes it. Fetch the
-signed `download_url` straight away (signed links expire) into the git-ignored inbox:
+Poll `tripo_get_model_task` until it succeeds, then `tripo_get_model_asset` with its `model_ids[0]`: a
+triangle model's `model_url` is its native `.glb` (it may use meshopt compression, which the converter
+decodes), so no export is needed. A quad model (Nexus v2's default) comes as `.fbx`; convert it with
+`tripo_export_model` (`format: glb`) and read the URL from `tripo_get_model_export`. Leave
+`export_orientation` at its default: the converter orients, places and scales from the spec. Fetch the
+signed URL straight away (signed links expire) into the git-ignored inbox, and keep the URL out of logs
+and commits:
 
 ```bash
 mkdir -p tools/blender/tripo/build/inbox
-curl -fL -o tools/blender/tripo/build/inbox/boomtoad.glb "<download_url>"
+curl -fL -o tools/blender/tripo/build/inbox/boomtoad.glb "<model_url>"
 ```
 
 Write the task id, the request (prompt or image, model, face limit) and the date into the spec's
@@ -89,7 +94,7 @@ three-quarter check views), `convert_report.json` (what was decided and measured
 `assembly.json`, `manifest_entry.json` and `input_normalised.glb` (the textured input as placed).
 
 Options: `--spec PATH` (another spec), `--out DIR`, `--yaw DEG|auto` (overrides the spec's facing),
-`--decode auto|always|never` (see "How it works"), `--colour-from GLB` (take colours from another file of
+`--decode auto|always|never` and `--fuse auto|always|never` (see "How it works"), `--colour-from GLB` (take colours from another file of
 the same model in the same frame: the textured twin of an untextured part segmentation), `--install`.
 The input can also be an FBX (a quad remesh); a `.glb` is better, since FBX textures are often external.
 
@@ -172,6 +177,8 @@ Work from the review image and `convert_report.json`, one change at a time.
 | `ref_box_cm` | union of the part boxes | where the geometry must sit (the scripted model's box, in cm), so the joints line up; also the frame for normalized coordinates and `box_cm` |
 | `mesh.merge_dist_rel` | 1e-5 | weld vertices closer than this fraction of the model size (glTF splits them at UV seams) |
 | `mesh.min_dense_tris` | 20000 | subdivide coarser inputs before reading colours |
+| `mesh.fuse_voxel_rel` | 0.006 | `--fuse`: voxel size of the remesh, as a fraction of the model's largest dimension |
+| `mesh.fuse_open_rel` | 0.002 | `--fuse auto`: fuse when more than this share of the edges is open (or any edge is non-manifold) |
 | `mesh.tri_target` | 0.9 | fraction of `max_tris` to use |
 | `mesh.min_part_tris` | 24 | no part gets fewer |
 | `mesh.part_tri_weights` | {} | per-part multiplier on its share |
@@ -217,6 +224,13 @@ A region:
    Draco itself; 4.2 does not read meshopt).
 2. **Import and join** every mesh in world space, remembering which input mesh each face came from;
    weld, drop degenerate faces, triangulate; subdivide inputs under `mesh.min_dense_tris`.
+   **Fuse** a broken surface: Smart Mesh models are built from many overlapping, open pieces (knuckles,
+   belt, boot cuffs) with non-manifold edges, which the part split and capping cannot handle. With the
+   default `--fuse auto`, an input with any non-manifold edge, or more than `mesh.fuse_open_rel` of its
+   edges open, is rebuilt by a voxel remesh (`mesh.fuse_voxel_rel`) into one closed surface, and its
+   colours are projected from the original (nearest point, texture read through the original's UVs).
+   Separate closed shells (the scripted fixtures) are left alone; so is an input split by mesh names or
+   coloured with `--colour-from`.
 3. **Colour to roles** on the dense mesh: the base-colour texture is sampled at four points per face
    (nearest texel through the face's UVs; vertex colours or the material's flat colour when there is no
    texture), each sample goes to the nearest role in CIELAB (weights, anchors, lightness weight), the face
@@ -250,7 +264,8 @@ Tripo-like input from each scripted model (the parts fused by a voxel remesh int
 and a warm cast, turned by a known yaw, centred and fitted to a 1 m cube, under a node scaled by 0.5),
 plus a meshopt-compressed copy of the gloop and an untextured segmented player (one mesh per part,
 generic names, as Tripo's part generation returns) with its textured twin for `--colour-from`. Each is
-converted with `--yaw auto` and must pass `hd.verify` and `hd.check_palette`, match the scripted
+converted with `--yaw auto`, using the scripted layout's spec in `specs/fixtures/` (the specs in
+`specs/` are tuned for the real Tripo models), and must pass `hd.verify` and `hd.check_palette`, match the scripted
 model's size within 4 %, give at least 90 % of its faces the role of the scripted model's nearest face,
 and guess the yaw that undoes the fixture's turn; the meshopt copy must go through the decode, and the
 segmented player must be split by its mesh names with at least 90 % of faces on the right part.
