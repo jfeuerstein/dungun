@@ -178,3 +178,5 @@ last. Entries are tagged with the milestone they were made in.
     shortfall is 0 and nothing changes. Headless Chromium cannot lay a page out short, so `e2e:pwa`
     fakes the short viewport and checks the HUD and the layers; the band itself is checked on the
     phone (PLAYTEST 7).
+48. *[owner]* **A PR per feature change.** Every feature change is opened as a PR to `main` and merged
+    once the gate and CI are green, so the deployed game (Pages builds from `main`) always has it.
